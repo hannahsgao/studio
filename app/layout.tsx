@@ -6,10 +6,10 @@ export const metadata = {
   metadataBase: new URL("https://hannahgao.studio"),
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "16x16 32x32 48x48 64x64" },
-      { url: "/favicon.png", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico?v=c7cecc59", sizes: "16x16 32x32 48x48 64x64" },
+      { url: "/favicon.png?v=fc9ced74", type: "image/png", sizes: "192x192" },
     ],
-    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+    apple: { url: "/apple-touch-icon.png?v=3654ab19", sizes: "180x180" },
   },
   openGraph: {
     title: "hannah gao ✶",
