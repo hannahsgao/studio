@@ -168,13 +168,18 @@ function ScaleReference({ pixelsPerInch }: { pixelsPerInch: number }) {
   );
 }
 
+// Start the original before the dialog opens, including for keyboard and touch.
+function warmArtwork(artwork: Artwork) {
+  const image = new Image();
+  image.src = artwork.src;
+}
+
 type EditorialArtworkProps = {
   artwork: Artwork;
   artworkIndex: number;
   eagerCount: number;
   onOpenArtwork: (
     artwork: Artwork,
-    previewSrc: string,
     trigger: HTMLButtonElement,
   ) => void;
 };
@@ -210,21 +215,9 @@ function EditorialArtwork({
         type="button"
         aria-haspopup="dialog"
         aria-label={`Focus ${artworkLabel(artwork)}`}
-        onClick={(event) => {
-          const currentSrc =
-            event.currentTarget.querySelector("img")?.currentSrc;
-          const currentPath = currentSrc
-            ? new URL(currentSrc, window.location.href).pathname
-            : previewSrc;
-
-          onOpenArtwork(
-            artwork,
-            currentPath === artwork.src
-              ? artwork.src
-              : currentSrc || previewSrc,
-            event.currentTarget,
-          );
-        }}
+        onPointerEnter={() => warmArtwork(artwork)}
+        onFocus={() => warmArtwork(artwork)}
+        onClick={(event) => onOpenArtwork(artwork, event.currentTarget)}
       >
         <picture>
           {previewSrc !== artwork.src && <source srcSet={previewSrc} />}
@@ -282,56 +275,6 @@ function EditorialGallery({
   );
 }
 
-function FocusedArtworkImage({
-  artwork,
-  previewSrc,
-}: {
-  artwork: Artwork;
-  previewSrc: string;
-}) {
-  const imageSize = EDITORIAL_IMAGE_SIZES[artwork.src];
-  const hasSeparateFullResolution = previewSrc !== artwork.src;
-  const [isFullResolutionReady, setIsFullResolutionReady] = useState(
-    !hasSeparateFullResolution,
-  );
-
-  return (
-    <div
-      className={`focused-artwork-image${
-        isFullResolutionReady ? " focused-artwork-image--ready" : ""
-      }`}
-      role="img"
-      aria-label={`${artwork.title} by Hannah Gao`}
-    >
-      <img
-        className="focused-artwork-image__preview"
-        src={previewSrc}
-        width={imageSize?.width}
-        height={imageSize?.height}
-        alt=""
-        decoding="async"
-      />
-      {hasSeparateFullResolution && (
-        <img
-          className="focused-artwork-image__full"
-          src={artwork.src}
-          width={imageSize?.width}
-          height={imageSize?.height}
-          alt=""
-          decoding="async"
-          onLoad={(event) => {
-            const fullResolutionImage = event.currentTarget;
-            const revealFullResolution = () => setIsFullResolutionReady(true);
-            void fullResolutionImage
-              .decode()
-              .then(revealFullResolution, revealFullResolution);
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
 export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
   const sections = useMemo(() => makeGallerySections(artworks), [artworks]);
   const editorialArtworks = useMemo(
@@ -350,10 +293,7 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
   const [sectionIndex, setSectionIndex] = useState(0);
   const [pixelsPerInch, setPixelsPerInch] = useState(4);
   const [selectedSource, setSelectedSource] = useState<string | null>(null);
-  const [focusedView, setFocusedView] = useState<{
-    artwork: Artwork;
-    previewSrc: string;
-  } | null>(null);
+  const [focusedArtwork, setFocusedArtwork] = useState<Artwork | null>(null);
   const [isFocusClosing, setIsFocusClosing] = useState(false);
   const galleryMode: GalleryMode =
     isLaptop && galleryView === "gallery"
@@ -361,7 +301,6 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
       : !isLaptop && galleryView === "grid" ? "grid" : "editorial";
   const isScaleMode = galleryMode === "scale";
   const isGridMode = galleryMode === "grid";
-  const focusedArtwork = focusedView?.artwork ?? null;
   const isBodyScrollLocked = isScaleMode || focusedArtwork !== null;
   const selectedArtwork = sections[sectionIndex]?.artworks.find(
     (artwork) => artwork.src === selectedSource,
@@ -376,14 +315,14 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
       window.clearTimeout(focusedCloseTimerRef.current);
       focusedCloseTimerRef.current = null;
     }
-    setFocusedView(null);
+    setFocusedArtwork(null);
     setIsFocusClosing(false);
   }, []);
 
   const openFocusedArtwork = useCallback(
-    (artwork: Artwork, previewSrc: string, trigger: HTMLButtonElement) => {
+    (artwork: Artwork, trigger: HTMLButtonElement) => {
       focusedTriggerRef.current = trigger;
-      setFocusedView({ artwork, previewSrc });
+      setFocusedArtwork(artwork);
     },
     [],
   );
@@ -391,7 +330,7 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
   const closeFocusedArtwork = useCallback(() => {
     if (focusedCloseTimerRef.current !== null) return;
     const finish = () => {
-      setFocusedView(null);
+      setFocusedArtwork(null);
       setIsFocusClosing(false);
       focusedCloseTimerRef.current = null;
     };
@@ -400,7 +339,7 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
       return;
     }
     setIsFocusClosing(true);
-    focusedCloseTimerRef.current = window.setTimeout(finish, 360);
+    focusedCloseTimerRef.current = window.setTimeout(finish, 140);
   }, []);
 
   const goToSection = useCallback(
@@ -658,7 +597,9 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
                           width: artworkDisplaySize(artwork).width * pixelsPerInch,
                           height: artworkDisplaySize(artwork).height * pixelsPerInch,
                         }}
+                        onFocus={() => warmArtwork(artwork)}
                         onPointerEnter={() => {
+                          warmArtwork(artwork);
                           if (selectedSource && selectedSource !== artwork.src) {
                             setSelectedSource(null);
                           }
@@ -666,7 +607,6 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
                         onClick={(event) =>
                           openFocusedArtwork(
                             artwork,
-                            scalePreviewSource(artwork),
                             event.currentTarget,
                           )
                         }
@@ -736,14 +676,14 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
         </div>
       )}
 
-      {focusedView && (
+      {focusedArtwork && (
         <section
           className={`focused-artwork-overlay${
             isFocusClosing ? " focused-artwork-overlay--closing" : ""
           }`}
           role="dialog"
           aria-modal="true"
-          aria-label={`${focusedView.artwork.title} focused view`}
+          aria-label={`${focusedArtwork.title} focused view`}
           onPointerDown={(event) => {
             if (event.target === event.currentTarget) closeFocusedArtwork();
           }}
@@ -769,12 +709,15 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
           </button>
 
           <figure className="focused-artwork">
-            <FocusedArtworkImage
-              key={focusedView.artwork.src}
-              artwork={focusedView.artwork}
-              previewSrc={focusedView.previewSrc}
+            <img
+              className="focused-artwork-image"
+              src={focusedArtwork.src}
+              width={EDITORIAL_IMAGE_SIZES[focusedArtwork.src].width}
+              height={EDITORIAL_IMAGE_SIZES[focusedArtwork.src].height}
+              alt={`${focusedArtwork.title} by Hannah Gao`}
+              fetchPriority="high"
             />
-            <ArtworkCaption artwork={focusedView.artwork} />
+            <ArtworkCaption artwork={focusedArtwork} />
           </figure>
         </section>
       )}

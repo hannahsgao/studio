@@ -562,7 +562,7 @@ body {
     clamp(42px, 6vh, 72px);
   background: rgb(255 255 255 / 24%);
   place-items: center;
-  animation: focused-artwork-overlay-in 560ms cubic-bezier(0.22, 1, 0.36, 1)
+  animation: focused-artwork-overlay-in 140ms cubic-bezier(0.22, 1, 0.36, 1)
     both;
 }
 
@@ -608,37 +608,16 @@ body {
   margin: 0;
   align-items: center;
   justify-items: center;
-  animation: focused-artwork-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .focused-artwork-image {
-  display: grid;
-  max-width: min(92vw, 1800px);
-  max-height: 82svh;
-  place-items: center;
-}
-
-.focused-artwork-image > img {
   display: block;
   width: auto;
   max-width: 100%;
   height: auto;
   max-height: 82svh;
-  grid-area: 1 / 1;
   object-fit: contain;
-}
-
-.focused-artwork-image__preview {
   box-shadow: var(--artwork-shadow);
-}
-
-.focused-artwork-image__full {
-  opacity: 0;
-  transition: opacity 420ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.focused-artwork-image--ready .focused-artwork-image__full {
-  opacity: 1;
 }
 
 .focused-artwork .artwork-details {
@@ -646,13 +625,10 @@ body {
 }
 
 .focused-artwork-overlay--closing {
-  animation: focused-artwork-overlay-out 360ms cubic-bezier(0.4, 0, 1, 1)
+  animation: focused-artwork-overlay-out 140ms cubic-bezier(0.4, 0, 1, 1)
     both;
 }
 
-.focused-artwork-overlay--closing .focused-artwork {
-  animation: focused-artwork-out 340ms cubic-bezier(0.4, 0, 1, 1) both;
-}
 
 @media (max-width: 899px) {
   .compact-gallery {
@@ -692,9 +668,6 @@ body {
     max-width: 100%;
   }
 
-  .focused-artwork-image {
-    max-width: 100%;
-  }
 }
 
 @media (min-width: 600px) {
@@ -1218,12 +1191,6 @@ body {
   }
 }
 
-@keyframes focused-artwork-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.985);
-  }
-}
 
 @keyframes focused-artwork-overlay-out {
   to {
@@ -1231,12 +1198,6 @@ body {
   }
 }
 
-@keyframes focused-artwork-out {
-  to {
-    opacity: 0;
-    transform: translateY(5px) scale(0.992);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,
