@@ -9,6 +9,7 @@ import {
   artworkDisplaySize,
   getPixelsPerInch,
   makeGallerySections,
+  makeMainGallerySections,
 } from "../app/gallery-sections.ts";
 import { createWheelNavigation } from "../app/gallery-input.ts";
 
@@ -111,13 +112,14 @@ test("server-renders the artwork", async () => {
 
   assert.match(html, /<h2>In Bloom<\/h2>/);
   assert.doesNotMatch(html, /<h2>Fresh<\/h2>/);
-  assert.equal(imageSources.length, 25);
+  assert.equal(imageSources.length, 26);
   assert.equal(new Set(imageSources).size, imageSources.length);
   assert.deepEqual(imageSources, [
     "/artwork/studio-pic-stanford.jpg",
     "/artwork/DONTLOOK-sketch.jpg",
     "/artwork/DONTLOOKATME.jpg",
     "/artwork/heritage.jpg",
+    "/artwork/genesis.jpg",
     "/artwork/unravel.jpg",
     "/artwork/fresh.jpg",
     "/artwork/rising.jpg",
@@ -145,6 +147,7 @@ test("server-renders the artwork", async () => {
     "/artwork/grid/DONTLOOK-sketch-640.webp",
     "/artwork/editorial/DONTLOOKATME-480.webp",
     "/artwork/editorial/heritage-520.webp",
+    "/artwork/grid/genesis-640.webp",
     "/artwork/grid/unravel-640.webp",
     "/artwork/grid/fresh-640.webp",
     "/artwork/editorial/rising-640.webp",
@@ -210,7 +213,7 @@ test("server-renders the artwork", async () => {
   );
   assert.equal(
     imageTags.filter(([tag]) => tag.includes('loading="lazy"')).length,
-    24,
+    imageSources.length - 1,
   );
   assert.equal(
     imageTags.filter(([tag]) => tag.includes('fetchPriority="high"')).length,
@@ -234,7 +237,7 @@ test("server-renders the artwork", async () => {
     assert.equal(existsSync(asset), true, `${src} should exist`);
     return sum + statSync(asset).size;
   }, 0);
-  assert.equal(gridPreviewBytes, 1_532_088);
+  assert.equal(gridPreviewBytes, 1_599_792);
   assert.ok(
     gridPreviewBytes < 2 * 1024 * 1024,
     "grid previews should stay below 2 MiB",
@@ -248,13 +251,13 @@ test("exhibition sections preserve the requested artwork order and physical meta
   const sections = makeGallerySections(artworks.filter((artwork) => artwork.placement !== "about"));
   assert.deepEqual(sections.map((section) => [section.title, section.artworks.map((artwork) => artwork.title)]), [
     ["2026", ["Stanford studio", "DONTLOOK (sketch)", "DONTLOOK (weird fish)"]],
-    ["loose strings", ["Heritage", "Unravel", "In Bloom", "Rising"]],
+    ["loose strings", ["Heritage", "Genesis", "Unravel", "In Bloom", "Rising"]],
     ["girl", ["Hands Off", "Blame", "The Walls We Build", "Anubis Dream"]],
     ["liminal", ["Inside Out", "Wash", "Oasis", "mirror:rorrim", "Reflection"]],
     ["cats, sketches", ["Roar", "Cozy", "Boots", "Pick", "Gotcha", "Cows", "Still Life: Egg", "Still Life"]],
   ]);
   const sources = sections.flatMap((section) => section.artworks.map((artwork) => artwork.src));
-  assert.equal(sources.length, 24);
+  assert.equal(sources.length, 25);
   assert.equal(new Set(sources).size, sources.length);
   assert.deepEqual(sections.filter((section) => section.isSalon).map((section) => section.title), ["cats, sketches"]);
   const [studio, sketch, painting] = sections[0].artworks;
@@ -265,8 +268,14 @@ test("exhibition sections preserve the requested artwork order and physical meta
   assert.deepEqual(artworkDisplaySize(painting), { width: 36, height: 48 });
 });
 
+test("the main gallery walls include each gallery artwork exactly once", () => {
+  const expected = artworks.filter((work) => work.placement !== "about").map((work) => work.src);
+  const actual = makeMainGallerySections(artworks).flatMap((section) => section.artworks.map((work) => work.src));
+  assert.deepEqual(actual.sort(), expected.sort());
+});
+
 test("physical-scale walls fit laptop viewports while preserving relative dimensions", () => {
-  const sections = makeGallerySections(artworks);
+  const sections = makeMainGallerySections(artworks);
   for (const [width, height] of [[900, 400], [900, 600], [1280, 720], [1920, 1080]]) {
     const scale = getPixelsPerInch(sections, width, height);
     assert.ok(Number.isFinite(scale) && scale >= 1 && scale <= 8);
@@ -435,7 +444,7 @@ test("scale gallery previews stay lightweight", () => {
   ].map((match) => match[1]);
 
   assert.doesNotMatch(manifest, /tiedup|Tied Up/i);
-  assert.equal(scaleSources.length, 23);
+  assert.equal(scaleSources.length, 24);
   assert.equal(new Set(scaleSources).size, scaleSources.length);
 
   const totalBytes = scaleSources.reduce((sum, src) => {
@@ -444,7 +453,7 @@ test("scale gallery previews stay lightweight", () => {
     return sum + statSync(asset).size;
   }, 0);
 
-  assert.equal(totalBytes, 325_658);
+  assert.equal(totalBytes, 342_742);
   assert.ok(totalBytes < 1024 * 1024, "scale previews should stay below 1 MiB");
 });
 

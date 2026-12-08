@@ -21,6 +21,7 @@ export const GALLERY_SECTIONS = [
     title: "loose strings",
     sources: [
       "/artwork/heritage.jpg",
+      "/artwork/genesis.jpg",
       "/artwork/unravel.jpg",
       "/artwork/fresh.jpg",
       "/artwork/rising.jpg",
@@ -81,6 +82,23 @@ export function makeGallerySections(artworks: Artwork[]): GallerySection[] {
     }),
     isSalon: section.id === "cats-sketches",
   })).filter((section) => section.artworks.length > 0);
+}
+
+/** Keep the main gallery complete even for works outside the curated exhibition. */
+export function makeMainGallerySections(artworks: Artwork[]): GallerySection[] {
+  const sections = makeGallerySections(artworks);
+  const exhibited = new Set(sections.flatMap((section) => section.artworks.map((work) => work.src)));
+  for (const artwork of artworks) {
+    if (artwork.placement !== "about" && !exhibited.has(artwork.src)) {
+      sections.push({
+        id: `work-${encodeURIComponent(artwork.src)}`,
+        title: artwork.title,
+        artworks: [artwork],
+        isSalon: false,
+      });
+    }
+  }
+  return sections;
 }
 
 export function artworkDisplaySize(artwork: Artwork) {

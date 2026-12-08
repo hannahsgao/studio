@@ -174,6 +174,15 @@ export const artworks: Artwork[] = [
     placement: "about",
   },
   {
+    src: "/artwork/genesis.jpg",
+    scaleSrc: "/artwork/scale/genesis.webp",
+    title: "Genesis",
+    width: 24,
+    height: 36,
+    medium: null,
+    year: "2023",
+  },
+  {
     src: "/artwork/heritage.jpg",
     scaleSrc: "/artwork/scale/heritage.webp",
     title: "Heritage",

@@ -21,7 +21,7 @@ import {
   STUDIO_STOOL_WIDTH_INCHES,
   artworkDisplaySize,
   getPixelsPerInch,
-  makeGallerySections,
+  makeMainGallerySections,
 } from "./gallery-sections";
 import { GalleryNavigator } from "./gallery-navigator";
 import { createWheelNavigation } from "./gallery-input";
@@ -43,6 +43,7 @@ const GRID_PREVIEWS: Record<string, string> = {
   "/artwork/blame.jpg": "/artwork/grid/blame-640.webp",
   "/artwork/handsoff.jpg": "/artwork/grid/handsoff-640.webp",
   "/artwork/rising.jpg": "/artwork/editorial/rising-640.webp",
+  "/artwork/genesis.jpg": "/artwork/grid/genesis-640.webp",
   "/artwork/heritage.jpg": "/artwork/editorial/heritage-520.webp",
   "/artwork/fresh.jpg": "/artwork/grid/fresh-640.webp",
   "/artwork/bastion.jpg": "/artwork/editorial/bastion-480.webp",
@@ -80,6 +81,7 @@ const EDITORIAL_IMAGE_SIZES: Record<
   "/artwork/fresh.jpg": { width: 1321, height: 2000 },
   "/artwork/gotcha.jpg": { width: 2000, height: 1500 },
   "/artwork/handsoff.jpg": { width: 2000, height: 1984 },
+  "/artwork/genesis.jpg": { width: 1443, height: 2178 },
   "/artwork/heritage.jpg": { width: 1526, height: 2000 },
   "/artwork/inside-out.jpg": { width: 2000, height: 1977 },
   "/artwork/mirror:rorrim.jpg": { width: 2000, height: 1933 },
@@ -276,7 +278,7 @@ function EditorialGallery({
 }
 
 export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
-  const sections = useMemo(() => makeGallerySections(artworks), [artworks]);
+  const sections = useMemo(() => makeMainGallerySections(artworks), [artworks]);
   const editorialArtworks = useMemo(
     () => orderEditorialArtworks(artworks),
     [artworks],
