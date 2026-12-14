@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { SiteHeader } from "../site-header";
 import { BookFrame } from "./book-frame";
 import { bookIds, libraryBookmark, libraryUrl, validBookmark, volumes, type Bookmark, type Volume } from "./book";
@@ -48,12 +48,26 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
       }
       setPlaces(current => ({ ...restored, ...current }));
     } catch { /* The reading URL still preserves the open spread. */ }
+  }, []);
+
+  useLayoutEffect(() => {
     function restore() {
       const params = new URLSearchParams(location.search);
-      show(libraryBookmark(params.get("book"), params.get("page")));
+      // Shared links from the original reader store the leaf in the fragment,
+      // which the server cannot see. An omitted volume there means Minimole.
+      const legacyPage = location.hash.match(/^#(?:page[=-]?)?(\d+)$/i)?.[1];
+      const book = params.get("book") ?? (legacyPage ? bookIds[0] : null);
+      const place = libraryBookmark(book, legacyPage ?? params.get("page"));
+      if (legacyPage) history.replaceState(history.state, "", libraryUrl(place));
+      show(place);
     }
+    if (location.hash) restore();
     window.addEventListener("popstate", restore);
-    return () => window.removeEventListener("popstate", restore);
+    window.addEventListener("hashchange", restore);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("hashchange", restore);
+    };
   }, [show]);
 
   useEffect(() => {

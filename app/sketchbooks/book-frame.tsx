@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { readerUrl, validBookmark, volumes, type Bookmark } from "./book";
+import { libraryUrl, readerUrl, validBookmark, volumes, type Bookmark } from "./book";
 import { swipeToShelf, trackpadPan } from "./library-gestures";
 import "./book-frame.css";
 
@@ -47,11 +47,17 @@ export function BookFrame({ start, target, surface, onTurn, onEscape }: FramePro
         // joint browser history entry for every leaf, including in an iframe.
         readerHistory.pushState = readerHistory.replaceState;
       }
-      const theme = doc.createElement("link");
-      theme.rel = "stylesheet";
-      theme.href = "/sketchbook-embed.css";
-      theme.onload = theme.onerror = () => setReady(true);
-      doc.head.appendChild(theme);
+      let theme: HTMLLinkElement | undefined;
+      if (doc.querySelector<HTMLLinkElement>('link[href="/sketchbook-embed.css"]')?.sheet) {
+        setReady(true);
+      } else {
+        theme = doc.createElement("link");
+        theme.rel = "stylesheet";
+        theme.href = "/sketchbook-embed.css";
+        theme.onload = () => setReady(true);
+        theme.onerror = () => setFailed(true);
+        doc.head.appendChild(theme);
+      }
 
       function remember() {
         if (!win || pageStatus?.getAttribute("aria-busy") === "true") return;
@@ -91,7 +97,10 @@ export function BookFrame({ start, target, surface, onTurn, onEscape }: FramePro
         element?.removeAttribute("data-zooming");
         observer.disconnect();
         doc.removeEventListener("keydown", key);
-        theme.remove();
+        if (theme) {
+          theme.onload = theme.onerror = null;
+          theme.remove();
+        }
       };
     }
 
@@ -160,7 +169,7 @@ export function BookFrame({ start, target, surface, onTurn, onEscape }: FramePro
   return (
     <div className={`book-frame-host book-frame-host--${surface}`} data-ready={ready}>
       {failed ? (
-        <p className="book-error">The reader could not open. <a href={readerUrl(start)}>Open sketchbook ↗</a></p>
+        <p className="book-error">The reader could not open. <a href={libraryUrl(target ?? position)}>Try again ↗</a></p>
       ) : (
         <iframe
           ref={frame}
@@ -170,7 +179,7 @@ export function BookFrame({ start, target, surface, onTurn, onEscape }: FramePro
         />
       )}
       {!failed && (surface === "table" || surface === "ribbon") && (
-        <a className="book-fullsize" href={readerUrl(position)} target="_blank" rel="noopener noreferrer">
+        <a className="book-fullsize" href={libraryUrl(position)} target="_blank" rel="noopener noreferrer">
           full reader ↗
         </a>
       )}

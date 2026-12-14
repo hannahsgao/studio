@@ -574,3 +574,11 @@ test("sketchbooks opens on three closed covers and deep links open only the sele
   assert.match(focused, /<a[^>]+class="volume-back"[^>]+href="\/sketchbooks"/);
   assert.doesNotMatch(focused, /<nav[^>]+aria-label="Sketchbook volumes"/);
 });
+
+test("the original sketchbook address forwards its query to the studio library", async () => {
+  for (const query of ["", "?book=s1", "?book=s2&page=12"]) {
+    const response = await render(`/sketchbook${query}`);
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get("location"), `http://localhost/sketchbooks${query}`);
+  }
+});
