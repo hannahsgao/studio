@@ -48,8 +48,8 @@ export function swipeToShelf(doc: Document, close: () => void) {
     const speed = dy / Math.max(1, event.timeStamp - drag.time);
     if (event.cancelable) event.preventDefault();
     event.stopPropagation();
-    reset();
     if (dy > dx * 1.2 && (dy >= 64 || (dy >= 36 && speed > .45))) close();
+    reset();
   }, options);
   doc.addEventListener("touchcancel", reset, options);
   return () => { controller.abort(); reset(); };
