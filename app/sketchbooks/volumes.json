@@ -1,0 +1,35 @@
+{
+  "minimole": {
+    "title": "Minimole",
+    "pages": 38,
+    "thumbnail": "/sketchbook/assets/img-7929-c5117aa6-single/a113e37aa0d6bb7cd8a6-800-thumb.webp",
+    "cover": {
+      "src": "/sketchbook/assets/img-7929-c5117aa6-single/a113e37aa0d6bb7cd8a6-800.webp",
+      "width": 800,
+      "height": 1248,
+      "alt": "Black textured cover with a narrow elastic band running vertically near the right edge."
+    }
+  },
+  "s1": {
+    "title": "s1",
+    "pages": 58,
+    "thumbnail": "/sketchbook/books/s1/assets/img-5820-f9b3c0db-single/481440eef891b9dabbc9-800-thumb.webp",
+    "cover": {
+      "src": "/sketchbook/books/s1/assets/img-5820-f9b3c0db-single/481440eef891b9dabbc9-800.webp",
+      "width": 800,
+      "height": 1302,
+      "alt": "Black sketchbook cover with a vertical elastic band and stickers of cats, mushrooms, fish and guitars."
+    }
+  },
+  "s2": {
+    "title": "s2",
+    "pages": 52,
+    "thumbnail": "/sketchbook/books/s2/assets/img-5790-c48d726b-single/5e8d4dbadf6bce6b477b-800-thumb.webp",
+    "cover": {
+      "src": "/sketchbook/books/s2/assets/img-5790-c48d726b-single/5e8d4dbadf6bce6b477b-800.webp",
+      "width": 800,
+      "height": 1283,
+      "alt": "Dark blue cover with cat, dinosaur, radio and Stanford Adventure Program stickers."
+    }
+  }
+}

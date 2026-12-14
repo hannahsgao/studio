@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 
 type SiteHeaderProps = {
-  currentPage: "gallery" | "about" | "blog";
+  currentPage: "gallery" | "about" | "blog" | "sketchbooks";
   galleryControl?: ReactNode;
   isInert?: boolean;
 };

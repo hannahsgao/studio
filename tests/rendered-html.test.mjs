@@ -560,3 +560,17 @@ test("every page advertises available favicon assets", async () => {
     }
   }
 });
+
+test("sketchbooks opens on three closed covers and deep links open only the selected book", async () => {
+  const shelf = await (await render("/sketchbooks")).text();
+  assert.match(shelf, /<nav[^>]+aria-label="Sketchbook volumes"/);
+  for (const id of ["minimole", "s1", "s2"]) {
+    assert.ok(shelf.includes(`href="/sketchbooks?book=${id}&amp;page=2"`));
+  }
+  assert.doesNotMatch(shelf, /<iframe\b/);
+
+  const focused = await (await render("/sketchbooks?book=s1&page=36")).text();
+  assert.match(focused, /<iframe[^>]+src="\/sketchbook\/index\.html\?book=s1#page=36"/);
+  assert.match(focused, /<a[^>]+class="volume-back"[^>]+href="\/sketchbooks"/);
+  assert.doesNotMatch(focused, /<nav[^>]+aria-label="Sketchbook volumes"/);
+});
