@@ -3,7 +3,7 @@ import volumes from "./volumes.json";
 export { volumes };
 export type Volume = keyof typeof volumes;
 export type Bookmark = { book: Volume; page: number };
-export const bookIds: Volume[] = ["minimole", "s1", "s2"];
+export const bookIds: Volume[] = ["minimole", "s2", "s1"];
 
 export function readerUrl({ book, page }: Bookmark) {
   const query = book === "minimole" ? "" : `?book=${book}`;
