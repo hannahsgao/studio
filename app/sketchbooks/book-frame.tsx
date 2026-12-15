@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { libraryUrl, readerUrl, validBookmark, volumes, type Bookmark } from "./book";
+import { bookIds, libraryUrl, readerUrl, validBookmark, volumes, type Bookmark } from "./book";
 import { carryCover, type CoverPose } from "./cover-motion";
 import { swipeToShelf, trackpadPan } from "./library-gestures";
 import "./book-frame.css";
@@ -90,6 +90,28 @@ export function BookFrame({ start, target, pickup, surface, onTurn, onEscape }: 
         doc.head.appendChild(theme);
       }
 
+      // The embedded reader ships separately and still supplies its original titles.
+      for (const id of bookIds) {
+        const label = doc.querySelector(`#books [data-key="${id}"] span`);
+        if (label) label.textContent = volumes[id].title;
+      }
+      function syncReaderTitle() {
+        const selected = doc?.querySelector<HTMLElement>("#books [aria-current]")?.dataset.key;
+        const id = bookIds.find(book => book === selected);
+        if (!doc || !id) return;
+        const title = volumes[id].title;
+        const heading = doc.getElementById("book-title");
+        if (heading && heading.textContent !== title) heading.textContent = title;
+        if (doc.title !== `${title} · Sketchbooks`) doc.title = `${title} · Sketchbooks`;
+        const detail = doc.getElementById("sb-zoom-title");
+        if (detail?.textContent) detail.textContent = detail.textContent.replace(/^[^·]+?(?= · |$)/, () => title);
+      }
+      const titles = new MutationObserver(syncReaderTitle);
+      const choices = doc.getElementById("books");
+      if (choices) titles.observe(choices, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
+      titles.observe(doc.body, { childList: true });
+      syncReaderTitle();
+
       function remember() {
         if (!win || pageStatus?.getAttribute("aria-busy") === "true") return;
         const url = new URL(win.location.href);
@@ -121,6 +143,7 @@ export function BookFrame({ start, target, pickup, surface, onTurn, onEscape }: 
       doc.addEventListener("keydown", key);
       remember();
       disconnect = () => {
+        titles.disconnect();
         firstSpread?.disconnect();
         readerHistory.pushState = push;
         stopSwipe?.();
