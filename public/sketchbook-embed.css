@@ -53,6 +53,19 @@ html, body { background: transparent; overflow: hidden; }
 }
 [data-surface="library"] .reading-space { margin: 0; touch-action: none; }
 [data-surface="library"] .reading-space:has([data-panning]) { overflow: clip; }
+:root[data-surface="library"][data-mobile-surface],
+:root[data-surface="library"][data-mobile-surface] body { background: transparent; }
+[data-mobile-surface] .reader {
+  position: absolute;
+  inset: var(--book-desk);
+  height: auto;
+  margin: 0;
+  overflow: visible;
+}
+[data-mobile-surface] .reading-space:has(.in-hand) {
+  overflow: visible;
+  z-index: 5;
+}
 [data-surface="library"] .book-object { transition: translate 200ms ease-out; }
 [data-surface="library"] .book-object[data-panning] { transition: none; }
 @media (prefers-reduced-motion: reduce) {

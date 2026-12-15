@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { bookIds, libraryUrl, readerUrl, validBookmark, volumes, type Bookmark } from "./book";
 import { carryCover, type CoverPose } from "./cover-motion";
 import { swipeToShelf, trackpadPan } from "./library-gestures";
+import { mobileBookSurface } from "./mobile-book-surface";
 import "./book-frame.css";
 
 type FrameProps = {
@@ -43,7 +44,7 @@ export function BookFrame({ start, target, pickup, surface, onTurn, onEscape }: 
       disconnect();
       const doc = element?.contentDocument;
       const win = element?.contentWindow;
-      if (!doc || !win || doc.URL === "about:blank") return;
+      if (!element || !doc || !win || doc.URL === "about:blank") return;
       const permalink = doc.getElementById("permalink");
       if (!permalink) {
         setFailed(true);
@@ -138,6 +139,7 @@ export function BookFrame({ start, target, pickup, surface, onTurn, onEscape }: 
         element?.toggleAttribute("data-zooming", doc.documentElement.classList.contains("sb-zoom-open"));
       }) : null;
       zoom?.observe(doc.documentElement, { attributes: true, attributeFilter: ["class"] });
+      const releaseSurface = surface === "library" ? mobileBookSurface(element, doc) : null;
       const stopSwipe = surface === "library" ? swipeToShelf(doc, () => callbacks.current.onEscape?.()) : null;
       const stopPan = surface === "library" ? trackpadPan(doc) : null;
       doc.addEventListener("keydown", key);
@@ -149,6 +151,7 @@ export function BookFrame({ start, target, pickup, surface, onTurn, onEscape }: 
         stopSwipe?.();
         stopPan?.();
         zoom?.disconnect();
+        releaseSurface?.();
         element?.removeAttribute("data-zooming");
         observer.disconnect();
         doc.removeEventListener("keydown", key);

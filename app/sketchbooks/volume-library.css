@@ -133,7 +133,7 @@ html:has(.library-page[data-reading="true"]) { overscroll-behavior-y: contain; }
 }
 .book-frame-host--library[data-ready="true"] .reader-cover-plane[data-single] img { transform: none; }
 body:has(.book-frame-host--library iframe[data-zooming]) { overflow: hidden; }
-.volume-library .book-frame-host--library:has(iframe[data-zooming]) {
+.volume-library .book-frame-host--library:not([data-mobile-surface]):has(iframe[data-zooming]) {
   position: fixed;
   z-index: 40;
   inset: 0;
@@ -142,6 +142,23 @@ body:has(.book-frame-host--library iframe[data-zooming]) { overflow: hidden; }
   background: #fff;
   translate: none;
 }
+.book-frame-host--library[data-mobile-surface] { translate: none; transition: none; }
+.book-frame-host--library[data-mobile-surface] iframe {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  clip-path: inset(var(--book-desk));
+  translate: 0 var(--pull-down, 0px);
+  transition: opacity 160ms ease-out, translate 160ms ease-out;
+}
+.book-frame-host--library[data-mobile-surface] .reader-cover-plane {
+  translate: 0 var(--pull-down, 0px);
+  transition: translate 160ms ease-out;
+}
+.book-frame-host--library[data-mobile-surface][data-pulling] :is(iframe, .reader-cover-plane) { transition: none; }
+.book-frame-host--library[data-mobile-surface]:is([data-book-held], :has(iframe[data-zooming])) { z-index: 40; }
+.book-frame-host--library[data-book-held] iframe, .book-frame-host--library iframe[data-zooming] { clip-path: none; }
 @media (hover: hover) {
   .volume-shelf a:hover img { transform: translateY(-4px) rotate(0deg); }
   .volume-shelf a:hover .volume-name { text-decoration: underline; text-underline-offset: 4px; }
@@ -179,4 +196,5 @@ body:has(.book-frame-host--library iframe[data-zooming]) { overflow: hidden; }
   .volume-cover img, .book-frame-host--library, .reader-cover img,
   .book-frame-host--library[data-ready="true"] iframe { transition: none; }
   .book-frame-host--library { translate: none; }
+  .book-frame-host--library[data-mobile-surface] :is(iframe, .reader-cover-plane) { translate: none; transition: none; }
 }
