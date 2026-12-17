@@ -86,7 +86,7 @@ function ArtworkFigure({ artwork }: { artwork: Artwork }) {
 
 export function Exhibition({ sections }: { sections: GallerySection[] }) {
   const exhibits = useMemo(() => makeExhibits(sections), [sections]);
-  const viewport = useRef<HTMLElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
   const sceneNodes = useRef<(HTMLElement | null)[]>([]);
   const railNodes = useRef<(HTMLAnchorElement | null)[]>([]);
   const groupTriggers = useRef(new Map<string, HTMLButtonElement>());
@@ -133,6 +133,11 @@ export function Exhibition({ sections }: { sections: GallerySection[] }) {
     }
   }
 
+  function sceneScrollTop(index: number) {
+    // The first scene shares the opening viewport with the site header.
+    return index === 0 ? 0 : sceneNodes.current[index]?.offsetTop ?? 0;
+  }
+
   function goToExhibit(index: number, updateHash = true, instant = false) {
     const exhibit = exhibits[index];
     const scrollArea = viewport.current;
@@ -142,10 +147,11 @@ export function Exhibition({ sections }: { sections: GallerySection[] }) {
     returnToGrid.current = null;
     setFocused(null);
     setActiveIndex(index);
-    const distance = Math.abs(scene.offsetTop - scrollArea.scrollTop);
+    const top = sceneScrollTop(index);
+    const distance = Math.abs(top - scrollArea.scrollTop);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     scrollArea.scrollTo({
-      top: scene.offsetTop,
+      top,
       behavior: instant || reduceMotion || distance > scrollArea.clientHeight * 1.5 ? "instant" : "smooth",
     });
     if (updateHash) window.history.replaceState(null, "", `#${exhibit.id}`);
@@ -160,7 +166,7 @@ export function Exhibition({ sections }: { sections: GallerySection[] }) {
 
   function closeFocus() {
     if (!focused) return;
-    returnToGrid.current ??= { source: focused.artwork.src, scrollTop: sceneNodes.current[focused.sceneIndex]?.offsetTop ?? 0 };
+    returnToGrid.current ??= { source: focused.artwork.src, scrollTop: sceneScrollTop(focused.sceneIndex) };
     window.history.replaceState(null, "", `#${exhibits[focused.sceneIndex].id}`);
     setFocused(null);
   }
@@ -174,7 +180,7 @@ export function Exhibition({ sections }: { sections: GallerySection[] }) {
       let closest = Infinity;
       sceneNodes.current.forEach((scene, index) => {
         if (!scene) return;
-        const distance = Math.abs(scene.offsetTop - scrollArea.scrollTop);
+        const distance = Math.abs(sceneScrollTop(index) - scrollArea.scrollTop);
         if (distance < closest) {
           nearest = index;
           closest = distance;
@@ -208,7 +214,7 @@ export function Exhibition({ sections }: { sections: GallerySection[] }) {
 
   useLayoutEffect(() => {
     if (focused) {
-      viewport.current?.scrollTo({ top: sceneNodes.current[focused.sceneIndex]?.offsetTop ?? 0, behavior: "instant" });
+      viewport.current?.scrollTo({ top: sceneScrollTop(focused.sceneIndex), behavior: "instant" });
       closeButton.current?.focus({ preventScroll: true });
     } else if (returnToGrid.current) {
       const { source, scrollTop } = returnToGrid.current;
@@ -226,13 +232,13 @@ export function Exhibition({ sections }: { sections: GallerySection[] }) {
     if (event.key === "End") target = exhibits.length - 1;
     if (target !== undefined) {
       event.preventDefault();
-      viewport.current?.focus({ preventScroll: true });
+      event.currentTarget.focus({ preventScroll: true });
       goToExhibit(target);
     }
   }
 
   return (
-    <div className="exhibition" onKeyDown={(event) => {
+    <div className="exhibition" ref={viewport} onScroll={readScrollPosition} onKeyDown={(event) => {
       if (event.key === "Escape") {
         dismissPreview();
         closeFocus();
@@ -244,9 +250,7 @@ export function Exhibition({ sections }: { sections: GallerySection[] }) {
         className="exhibition-scroll"
         id="exhibition-scroll"
         aria-label="Painting exhibition"
-        ref={viewport}
         tabIndex={0}
-        onScroll={readScrollPosition}
         onWheel={dismissPreview}
         onTouchStart={dismissPreview}
         onKeyDown={onGalleryKeyDown}
@@ -301,7 +305,6 @@ export function Exhibition({ sections }: { sections: GallerySection[] }) {
         })}
       </main>
 
-      <div className={`exhibit-blur${previewIndex !== null ? " is-visible" : ""}`} aria-hidden="true" />
       <nav
         className="exhibit-index"
         aria-label="Painting index"

@@ -178,6 +178,7 @@ function warmArtwork(artwork: Artwork) {
 
 type EditorialArtworkProps = {
   artwork: Artwork;
+  pairedArtwork?: Artwork;
   artworkIndex: number;
   eagerCount: number;
   onOpenArtwork: (
@@ -188,6 +189,7 @@ type EditorialArtworkProps = {
 
 function EditorialArtwork({
   artwork,
+  pairedArtwork,
   artworkIndex,
   eagerCount,
   onOpenArtwork,
@@ -201,6 +203,13 @@ function EditorialArtwork({
     );
   }
 
+  const aspectRatio = imageSize.width / imageSize.height;
+  const pairedSize = pairedArtwork && EDITORIAL_IMAGE_SIZES[pairedArtwork.src];
+  // A shared geometric mean crops the same proportion from each work in the pair.
+  const rowAspectRatio = pairedSize
+    ? Math.sqrt(aspectRatio * (pairedSize.width / pairedSize.height))
+    : undefined;
+
   return (
     <figure
       className="artwork editorial-gallery__artwork"
@@ -208,7 +217,8 @@ function EditorialArtwork({
       style={
         {
           "--gallery-entry-delay": `${Math.min(artworkIndex, 12) * 35}ms`,
-          "--artwork-aspect-ratio": imageSize.width / imageSize.height,
+          "--artwork-aspect-ratio": aspectRatio,
+          "--compact-row-ratio": rowAspectRatio,
         } as CSSProperties
       }
     >
@@ -248,15 +258,19 @@ function EditorialGallery({
   mode: Exclude<GalleryMode, "scale">;
   onOpenArtwork: EditorialArtworkProps["onOpenArtwork"];
 }) {
-  const renderArtwork = (artwork: Artwork, artworkIndex: number) => (
-    <EditorialArtwork
-      artwork={artwork}
-      artworkIndex={artworkIndex}
-      eagerCount={mode === "grid" ? 2 : 1}
-      key={artwork.src}
-      onOpenArtwork={onOpenArtwork}
-    />
-  );
+  const renderArtwork = (artwork: Artwork, artworkIndex: number) => {
+    const pairedIndex = artworkIndex % 2 === 0 ? artworkIndex + 1 : artworkIndex - 1;
+    return (
+      <EditorialArtwork
+        artwork={artwork}
+        pairedArtwork={mode === "grid" ? artworks[pairedIndex] : undefined}
+        artworkIndex={artworkIndex}
+        eagerCount={mode === "grid" ? 2 : 1}
+        key={artwork.src}
+        onOpenArtwork={onOpenArtwork}
+      />
+    );
+  };
 
   if (mode === "grid") {
     return (
@@ -490,11 +504,8 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
   return (
     <div
       ref={experienceRef}
-      className={`gallery-experience${
-        isScaleMode ? " gallery-experience--scale" : ""
-      }${
-        galleryView === "grid" ? " gallery-experience--grid" : ""
-      }${focusedArtwork ? " gallery-experience--focus" : ""}`}
+      className="gallery-experience"
+      data-view={galleryView}
       onClickCapture={() => setSelectedSource(null)}
     >
       <SiteHeader

@@ -3,17 +3,17 @@
   --exhibit-muted: #92908c;
   position: fixed;
   inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  scroll-snap-type: y proximity;
   background: #fff;
   color: var(--exhibit-ink);
 }
 
-.exhibition .site-header::before {
-  content: none;
-}
-
 .exhibition .site-header {
-  z-index: 20;
-  background: transparent;
+  scroll-snap-align: start;
 }
 
 .exhibit-skip {
@@ -32,17 +32,7 @@
   transform: none;
 }
 
-.exhibition-scroll {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior-y: contain;
-  scrollbar-width: none;
-  scroll-snap-type: y proximity;
-}
-
-.exhibition-scroll::-webkit-scrollbar {
+.exhibition::-webkit-scrollbar {
   display: none;
 }
 
@@ -63,6 +53,16 @@
   position: relative;
   height: 100svh;
   scroll-snap-align: start;
+}
+
+.exhibit-scene:first-of-type {
+  height: calc(100svh - var(--header-content-height) - 2 * var(--header-block-padding));
+  padding-top: var(--gallery-top-gap);
+  scroll-snap-align: none;
+}
+
+.exhibit-scene:first-of-type .exhibit-close {
+  top: var(--gallery-top-gap);
 }
 
 .exhibit-figure {
@@ -170,24 +170,6 @@
   outline-offset: 2px;
 }
 
-.exhibit-blur {
-  position: fixed;
-  z-index: 30;
-  inset: 0;
-  background: rgb(255 255 255 / 22%);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms ease, visibility 150ms;
-}
-
-.exhibit-blur.is-visible {
-  visibility: visible;
-  opacity: 1;
-}
-
 .exhibit-preview {
   --preview-max-width: 210px;
   --preview-max-height: 245px;
@@ -247,12 +229,15 @@
 
 .exhibit-preview-caption {
   position: absolute;
-  top: calc(100% + 12px);
+  top: 100%;
   right: 0;
   left: 0;
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  padding: 5px 4px;
+  background: #fff;
   font-size: 11px;
   line-height: 1.4;
 }
@@ -262,7 +247,7 @@
 }
 
 .exhibit-preview-caption > span {
-  color: #8b8883;
+  color: #686661;
   font-size: 10px;
 }
 
