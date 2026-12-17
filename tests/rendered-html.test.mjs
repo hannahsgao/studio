@@ -112,7 +112,7 @@ test("server-renders the artwork", async () => {
 
   assert.match(html, /<h2>In Bloom<\/h2>/);
   assert.doesNotMatch(html, /<h2>Fresh<\/h2>/);
-  assert.equal(imageSources.length, 26);
+  assert.equal(imageSources.length, 25);
   assert.equal(new Set(imageSources).size, imageSources.length);
   assert.deepEqual(imageSources, [
     "/artwork/studio-pic-stanford.jpg",
@@ -140,7 +140,6 @@ test("server-renders the artwork", async () => {
     "/artwork/cows.jpg",
     "/artwork/still-life-egg.jpg",
     "/artwork/still-life.jpg",
-    "/artwork/bastion.jpg",
   ]);
   assert.deepEqual(gridPreviewSources, [
     "/artwork/editorial/studio-pic-stanford-480.webp",
@@ -168,7 +167,6 @@ test("server-renders the artwork", async () => {
     "/artwork/grid/cows-640.webp",
     "/artwork/grid/still-life-egg-640.webp",
     "/artwork/grid/still-life-640.webp",
-    "/artwork/editorial/bastion-480.webp",
   ]);
   assert.equal(
     html.match(/class="artwork-details"/g)?.length,
@@ -237,7 +235,7 @@ test("server-renders the artwork", async () => {
     assert.equal(existsSync(asset), true, `${src} should exist`);
     return sum + statSync(asset).size;
   }, 0);
-  assert.equal(gridPreviewBytes, 1_599_792);
+  assert.equal(gridPreviewBytes, 1_506_378);
   assert.ok(
     gridPreviewBytes < 2 * 1024 * 1024,
     "grid previews should stay below 2 MiB",
@@ -268,8 +266,9 @@ test("exhibition sections preserve the requested artwork order and physical meta
   assert.deepEqual(artworkDisplaySize(painting), { width: 36, height: 48 });
 });
 
-test("the main gallery walls include each gallery artwork exactly once", () => {
-  const expected = artworks.filter((work) => work.placement !== "about").map((work) => work.src);
+test("Bastion stays grid-only and each wall artwork appears exactly once", () => {
+  assert.equal(artworks.find((work) => work.title === "Bastion")?.placement, "grid");
+  const expected = artworks.filter((work) => work.placement !== "about" && work.placement !== "grid").map((work) => work.src);
   const actual = makeMainGallerySections(artworks).flatMap((section) => section.artworks.map((work) => work.src));
   assert.deepEqual(actual.sort(), expected.sort());
 });

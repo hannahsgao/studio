@@ -86,10 +86,11 @@ export function makeGallerySections(artworks: Artwork[]): GallerySection[] {
 
 /** Keep the main gallery complete even for works outside the curated exhibition. */
 export function makeMainGallerySections(artworks: Artwork[]): GallerySection[] {
-  const sections = makeGallerySections(artworks);
+  const wallArtworks = artworks.filter((work) => work.placement !== "grid" && work.placement !== "about");
+  const sections = makeGallerySections(wallArtworks);
   const exhibited = new Set(sections.flatMap((section) => section.artworks.map((work) => work.src)));
-  for (const artwork of artworks) {
-    if (artwork.placement !== "about" && !exhibited.has(artwork.src)) {
+  for (const artwork of wallArtworks) {
+    if (!exhibited.has(artwork.src)) {
       sections.push({
         id: `work-${encodeURIComponent(artwork.src)}`,
         title: artwork.title,

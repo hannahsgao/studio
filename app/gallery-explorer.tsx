@@ -662,7 +662,7 @@ export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
         ) : (
           <EditorialGallery
             mode={isGridMode ? "grid" : "editorial"}
-            artworks={editorialArtworks}
+            artworks={galleryView === "grid" ? editorialArtworks : editorialArtworks.filter((work) => work.placement !== "grid")}
             onOpenArtwork={openFocusedArtwork}
           />
         )}

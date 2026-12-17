@@ -7,8 +7,8 @@ export type Artwork = {
   height: number | null;
   medium: string | null;
   year: string;
-  /** Use `about` to feature an image on the About page instead of the gallery. */
-  placement?: "gallery" | "about";
+  /** Grid-only works stay in the catalog without appearing on a gallery wall. */
+  placement?: "gallery" | "grid" | "about";
   /** Optional display-only scale: 0.8 renders the image at 80% width. */
   displayScale?: number;
 };
@@ -195,6 +195,7 @@ export const artworks: Artwork[] = [
     src: "/artwork/bastion.jpg",
     scaleSrc: "/artwork/scale/bastion.webp",
     title: "Bastion",
+    placement: "grid",
     width: 36,
     height: 48,
     medium: "Oil on Canvas",
