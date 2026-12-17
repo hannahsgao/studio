@@ -178,7 +178,6 @@ function warmArtwork(artwork: Artwork) {
 
 type EditorialArtworkProps = {
   artwork: Artwork;
-  pairedArtwork?: Artwork;
   artworkIndex: number;
   eagerCount: number;
   onOpenArtwork: (
@@ -189,7 +188,6 @@ type EditorialArtworkProps = {
 
 function EditorialArtwork({
   artwork,
-  pairedArtwork,
   artworkIndex,
   eagerCount,
   onOpenArtwork,
@@ -203,13 +201,6 @@ function EditorialArtwork({
     );
   }
 
-  const aspectRatio = imageSize.width / imageSize.height;
-  const pairedSize = pairedArtwork && EDITORIAL_IMAGE_SIZES[pairedArtwork.src];
-  // A shared geometric mean crops the same proportion from each work in the pair.
-  const rowAspectRatio = pairedSize
-    ? Math.sqrt(aspectRatio * (pairedSize.width / pairedSize.height))
-    : undefined;
-
   return (
     <figure
       className="artwork editorial-gallery__artwork"
@@ -217,8 +208,7 @@ function EditorialArtwork({
       style={
         {
           "--gallery-entry-delay": `${Math.min(artworkIndex, 12) * 35}ms`,
-          "--artwork-aspect-ratio": aspectRatio,
-          "--compact-row-ratio": rowAspectRatio,
+          "--artwork-aspect-ratio": imageSize.width / imageSize.height,
         } as CSSProperties
       }
     >
@@ -258,24 +248,52 @@ function EditorialGallery({
   mode: Exclude<GalleryMode, "scale">;
   onOpenArtwork: EditorialArtworkProps["onOpenArtwork"];
 }) {
-  const renderArtwork = (artwork: Artwork, artworkIndex: number) => {
-    const pairedIndex = artworkIndex % 2 === 0 ? artworkIndex + 1 : artworkIndex - 1;
-    return (
-      <EditorialArtwork
-        artwork={artwork}
-        pairedArtwork={mode === "grid" ? artworks[pairedIndex] : undefined}
-        artworkIndex={artworkIndex}
-        eagerCount={mode === "grid" ? 2 : 1}
-        key={artwork.src}
-        onOpenArtwork={onOpenArtwork}
-      />
+  const compactGridRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const grid = compactGridRef.current;
+    if (!grid) return;
+
+    const cards = Array.from(
+      grid.querySelectorAll<HTMLElement>(":scope > .artwork"),
     );
-  };
+    const packColumns = () => {
+      const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+      const heights = cards.map((card) => card.getBoundingClientRect().height);
+      const nextTop = [0, 0];
+
+      // Stack the cards in one grid row to preserve their reading and tab order.
+      cards.forEach((card, index) => {
+        const column = nextTop[0] <= nextTop[1] ? 0 : 1;
+        card.style.setProperty("--compact-cell", `1 / ${column + 1}`);
+        card.style.setProperty("--compact-offset", `${nextTop[column]}px`);
+        nextTop[column] += heights[index] + gap;
+      });
+    };
+
+    packColumns();
+    const observer = new ResizeObserver(packColumns);
+    cards.forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [artworks, mode]);
+
+  const renderArtwork = (artwork: Artwork, artworkIndex: number) => (
+    <EditorialArtwork
+      artwork={artwork}
+      artworkIndex={artworkIndex}
+      eagerCount={mode === "grid" ? 2 : 1}
+      key={artwork.src}
+      onOpenArtwork={onOpenArtwork}
+    />
+  );
 
   if (mode === "grid") {
     return (
       <div className="compact-gallery">
-        <div className="compact-gallery__grid" data-gallery-view="compact-grid">
+        <div
+          className="compact-gallery__grid"
+          data-gallery-view="compact-grid"
+          ref={compactGridRef}
+        >
           {artworks.map(renderArtwork)}
         </div>
       </div>

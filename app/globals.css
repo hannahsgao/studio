@@ -587,12 +587,13 @@ body {
   }
 
   .compact-gallery .artwork {
+    grid-area: var(--compact-cell, auto);
+    margin-block-start: var(--compact-offset, 0);
     gap: 0;
   }
 
   .compact-gallery .editorial-artwork-trigger img {
-    aspect-ratio: var(--compact-row-ratio, var(--artwork-aspect-ratio));
-    object-fit: cover;
+    aspect-ratio: var(--artwork-aspect-ratio);
   }
 
   .compact-gallery .artwork-details {
