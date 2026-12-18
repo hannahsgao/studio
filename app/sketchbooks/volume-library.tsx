@@ -58,7 +58,10 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
   }, []);
 
   const putBack = useCallback(() => {
-    if (state.current.reading && !state.current.closing) setClosing(true);
+    if (!state.current.reading || state.current.closing) return;
+    // Mark it now: the address may already be the shelf's before the next render.
+    state.current.closing = true;
+    setClosing(true);
   }, []);
 
   const close = useCallback(() => {
@@ -136,7 +139,8 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
   }, [isOpen, close]);
 
   function remember(turned: Bookmark) {
-    if (turned.book !== reading?.book) return;
+    // While closing, the address already belongs to the shelf.
+    if (state.current.closing || turned.book !== reading?.book) return;
     if (pending.current && pending.current.page !== turned.page) return;
     pending.current = null;
     const url = libraryUrl(turned);
