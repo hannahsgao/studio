@@ -7,7 +7,7 @@ export const bookIds: Volume[] = ["minimole", "s2", "s1"];
 
 export function readerUrl({ book, page }: Bookmark) {
   const query = book === "minimole" ? "" : `?book=${book}`;
-  return `/sketchbook/index.html${query}#page=${page}`;
+  return `/sketchbook/${query}#page=${page}`;
 }
 
 export function validBookmark(value: unknown): value is Bookmark {

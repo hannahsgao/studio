@@ -48,28 +48,29 @@ html, body { background: transparent; overflow: hidden; overscroll-behavior: non
 
 /* In the library, everything except the paper sits on the same white as About. */
 :root[data-surface="library"] { --desk: #fff; --ink: #262626; --muted: #666; --rule: #ddd; }
+/* The frame spans the viewport; the reader keeps to the desk inside it, and
+   the paper, once picked up, may travel anywhere over the page. */
 [data-surface="library"] .reader {
-  position: relative;
-}
-[data-surface="library"] .reading-space { margin: 0; touch-action: none; }
-:root[data-surface="library"][data-mobile-surface],
-:root[data-surface="library"][data-mobile-surface] body { background: transparent; }
-[data-mobile-surface] .reader {
   position: absolute;
-  inset: var(--book-desk);
+  inset: var(--book-desk, 0);
   height: auto;
   margin: 0;
   overflow: visible;
 }
-[data-mobile-surface] .reading-space:has(.in-hand) {
-  overflow: visible;
-  z-index: 5;
-}
+/* The page shows through everywhere but the paper. */
+:root[data-surface="library"], :root[data-surface="library"] body { background: transparent; }
+[data-surface="library"] .reading-space { margin: 0; touch-action: none; }
+[data-surface="library"] .reading-space:has(.in-hand) { overflow: visible; z-index: 5; }
 [data-surface="library"] .book-frame {
   width: min(calc(100cqw - 24px), calc((100cqh - 26px) * var(--ratio) * 2));
 }
 [data-surface="library"] .book-plane {
   filter: drop-shadow(0 1px 1px #25222024) drop-shadow(3px 6px 6px #2522201c);
+  transition: filter 180ms ease-out;
+}
+/* Picked up, the book lifts off the desk and its shadow spreads. */
+[data-surface="library"] .in-hand .book-plane {
+  filter: drop-shadow(0 2px 3px #2522201f) drop-shadow(6px 14px 16px #25222024);
 }
 [data-surface="library"] .reader .rail {
   --pitch: 26px;

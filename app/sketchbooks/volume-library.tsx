@@ -1,96 +1,122 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { SiteHeader } from "../site-header";
-import { BookFrame } from "./book-frame";
 import { bookIds, libraryBookmark, libraryUrl, validBookmark, volumes, type Bookmark, type Volume } from "./book";
 import { carryCover, measureCover, type CoverPose } from "./cover-motion";
+import { LibraryBook } from "./library-book";
 import { swipeToShelf } from "./library-gestures";
 
-const storageKey = "studio:library:places";
-const shelfHistoryKey = "studioSketchbookFromShelf";
+const PLACES_KEY = "studio:library:places";
+// Marks the history entry pushed when a book is taken off the shelf.
+const FROM_SHELF = "studioSketchbookFromShelf";
+
+type Rect = Pick<DOMRect, "top" | "left" | "width" | "height">;
+
+function addressed() {
+  const params = new URLSearchParams(location.search);
+  // Links from the original reader keep the leaf in the fragment, which the
+  // server cannot see. An omitted volume there means Minimole.
+  const legacyPage = location.hash.match(/^#(?:page[=-]?)?(\d+)$/i)?.[1];
+  const book = params.get("book") ?? (legacyPage ? bookIds[0] : null);
+  return libraryBookmark(book, legacyPage ?? params.get("page"));
+}
 
 export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
+  // The book on the desk (also while its cover is closing).
   const [reading, setReading] = useState<Bookmark | null>(null);
+  const [closing, setClosing] = useState(false);
+  // Where the one reader is, or null before it loads.
+  const [place, setPlace] = useState<Bookmark | null>(null);
+  const [warm, setWarm] = useState<Bookmark | null>(null);
+  const [pickup, setPickup] = useState<CoverPose | null>(null);
+  // Keyboard and pointer visitors read with the keys; touch readers do not.
+  const [focusBook, setFocusBook] = useState(false);
+  // Where the shelf stood when a book was taken; it fades out there and stays
+  // loaded, so putting the book back needs no new images.
+  const [leaving, setLeaving] = useState<Rect | null>(null);
+  const [returned, setReturned] = useState<{ book: Volume; from: CoverPose | null } | null>(null);
   const [entryResolved, setEntryResolved] = useState(false);
-  const shelf = useRef<HTMLElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const active = useRef<Volume | null>(null);
-  const pending = useRef<Bookmark | null>(null);
-  const pickup = useRef<CoverPose | null>(null);
-  const returned = useRef<{ book: Volume; from: CoverPose | null } | null>(null);
   const [places, setPlaces] = useState<Partial<Record<Volume, number>>>(initial ? { [initial.book]: initial.page } : {});
-  const isOpen = reading !== null;
+  const shelf = useRef<HTMLElement>(null);
+  // Turns reported before the reader reaches the requested spread are stale.
+  const pending = useRef<Bookmark | null>(null);
+  const state = useRef({ reading, closing });
+  useEffect(() => { state.current = { reading, closing }; });
 
-  const show = useCallback((next: Bookmark | null, from: CoverPose | null = null) => {
-    const previous = active.current;
-    if (!next && previous) {
-      const cover = stage.current?.querySelector<HTMLElement>(".reader-cover");
-      returned.current = { book: previous, from: cover ? measureCover(cover) : null };
-    }
-    pickup.current = from;
-    active.current = next?.book ?? null;
+  const take = useCallback((next: Bookmark, from: CoverPose | null = null, shelfRect: Rect | null = null, focus = false) => {
     pending.current = next;
+    setFocusBook(focus);
+    setPlace(next);
+    setPickup(from);
+    setLeaving(shelfRect);
+    setReturned(null);
+    setClosing(false);
     setReading(next);
   }, []);
 
-  useLayoutEffect(() => {
-    if (isOpen || !returned.current) return;
-    const { book, from } = returned.current;
-    returned.current = null;
-    const link = shelf.current?.querySelector<HTMLAnchorElement>(`[data-volume="${book}"]`);
-    const cover = link?.querySelector<HTMLElement>(".volume-cover");
-    const flight = cover && carryCover(cover, from);
-    link?.focus({ preventScroll: true });
-    return () => flight?.cancel();
-  }, [isOpen]);
+  const putBack = useCallback(() => {
+    if (state.current.reading && !state.current.closing) setClosing(true);
+  }, []);
 
   const close = useCallback(() => {
-    if (!active.current) return;
-    show(null);
-    if (history.state?.[shelfHistoryKey]) history.back();
+    if (!state.current.reading || state.current.closing) return;
+    putBack();
+    if (history.state?.[FROM_SHELF]) history.back();
     else history.replaceState(history.state, "", libraryUrl());
-  }, [show]);
+  }, [putBack]);
+
+  function shut(from: CoverPose | null) {
+    if (reading) setReturned({ book: reading.book, from });
+    setLeaving(null);
+    setReading(null);
+    setClosing(false);
+  }
+
+  // The shelf takes the closed cover back from the desk.
+  useLayoutEffect(() => {
+    if (!returned) return;
+    const cover = shelf.current?.querySelector<HTMLElement>(`[data-volume="${returned.book}"] .volume-cover`);
+    const flight = cover && carryCover(cover, returned.from);
+    cover?.closest("a")?.focus({ preventScroll: true });
+    return () => flight?.cancel();
+  }, [returned]);
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "{}");
+      const saved = JSON.parse(sessionStorage.getItem(PLACES_KEY) ?? "{}");
       const restored: Partial<Record<Volume, number>> = {};
       for (const book of bookIds) {
         if (validBookmark({ book, page: saved?.[book] })) restored[book] = saved[book];
       }
-      setPlaces(current => ({ ...restored, ...current }));
-    } catch { /* The reading URL still preserves the open spread. */ }
+      setPlaces((current) => ({ ...restored, ...current }));
+    } catch { /* The address still keeps the open spread. */ }
   }, []);
 
+  useEffect(() => {
+    if (!Object.keys(places).length) return;
+    try { sessionStorage.setItem(PLACES_KEY, JSON.stringify(places)); } catch { /* Bookmarks are optional. */ }
+  }, [places]);
+
   useLayoutEffect(() => {
-    function address() {
-      const params = new URLSearchParams(location.search);
-      // Shared links from the original reader store the leaf in the fragment,
-      // which the server cannot see. An omitted volume there means Minimole.
-      const legacyPage = location.hash.match(/^#(?:page[=-]?)?(\d+)$/i)?.[1];
-      const book = params.get("book") ?? (legacyPage ? bookIds[0] : null);
-      return libraryBookmark(book, legacyPage ?? params.get("page"));
-    }
     function restore() {
-      const place = address();
-      if (place && location.hash) history.replaceState(history.state, "", libraryUrl(place));
-      show(place);
+      const next = addressed();
+      if (next && location.hash) history.replaceState(history.state, "", libraryUrl(next));
+      if (next) take(next);
+      else putBack();
     }
-    const place = address();
+    const next = addressed();
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    const reload = navigation ? navigation.type === "reload" : performance.navigation?.type === 1;
-    // The server-rendered shelf also accepts a tap before hydration. Its
-    // one-use fragment distinguishes that choice from a fresh shared URL.
-    if (place && (reload || location.hash === "#open" || (navigation?.type === "back_forward" && history.state?.[shelfHistoryKey]))) {
+    // The server-rendered shelf accepts a tap before hydration; its one-use
+    // "#open" tells that choice apart from a freshly shared address.
+    if (next && (navigation?.type === "reload" || location.hash === "#open" ||
+        (navigation?.type === "back_forward" && history.state?.[FROM_SHELF]))) {
       restore();
-    } else if (place || location.search || location.hash) {
-      // A new tab starts at the shelf. A shared spread remains the starting
-      // leaf for its cover without opening the book on arrival.
-      if (place) setPlaces(current => ({ ...current, [place.book]: place.page }));
-      const state = { ...history.state };
-      delete state[shelfHistoryKey];
-      history.replaceState(state, "", libraryUrl());
+    } else if (next || location.search || location.hash) {
+      // A shared spread starts at the shelf, remembered as its cover's place.
+      if (next) setPlaces((current) => ({ ...current, [next.book]: next.page }));
+      const { [FROM_SHELF]: _, ...rest } = history.state ?? {};
+      history.replaceState(rest, "", libraryUrl());
     }
     setEntryResolved(true);
     window.addEventListener("popstate", restore);
@@ -99,42 +125,54 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
       window.removeEventListener("popstate", restore);
       window.removeEventListener("hashchange", restore);
     };
-  }, [show]);
+  }, [take, putBack]);
 
+  // Load the reader while the visitor looks at the shelf.
+  const booted = place !== null;
+  useEffect(() => {
+    if (!entryResolved || booted) return;
+    const boot = () => setPlace((current) => current ?? { book: bookIds[0], page: 2 });
+    if (!("requestIdleCallback" in window)) {
+      const timer = setTimeout(boot, 600);
+      return () => clearTimeout(timer);
+    }
+    const idle = requestIdleCallback(boot, { timeout: 1500 });
+    return () => cancelIdleCallback(idle);
+  }, [entryResolved, booted]);
+
+  const isOpen = reading !== null;
   useEffect(() => {
     if (!isOpen) return;
     const stopSwipe = swipeToShelf(document, close);
-    function key(event: KeyboardEvent) {
-      if (event.key === "Escape" && !event.defaultPrevented) close();
-    }
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented) close(); };
     window.addEventListener("keydown", key);
     return () => { stopSwipe(); window.removeEventListener("keydown", key); };
   }, [isOpen, close]);
 
-  function remember(place: Bookmark) {
-    if (place.book !== active.current || (pending.current && pending.current.page !== place.page)) return;
+  function remember(turned: Bookmark) {
+    if (turned.book !== reading?.book) return;
+    if (pending.current && pending.current.page !== turned.page) return;
     pending.current = null;
-    setPlaces(current => current[place.book] === place.page ? current : { ...current, [place.book]: place.page });
-    const url = libraryUrl(place);
+    setPlaces((current) => current[turned.book] === turned.page ? current : { ...current, [turned.book]: turned.page });
+    const url = libraryUrl(turned);
     if (location.pathname + location.search !== url) history.replaceState(history.state, "", url);
   }
 
-  useEffect(() => {
-    if (Object.keys(places).length) {
-      try { sessionStorage.setItem(storageKey, JSON.stringify(places)); } catch { /* Optional bookmarks. */ }
-    }
-  }, [places]);
+  function reachFor(next: Bookmark) {
+    setPlace((current) => current ?? next);
+    setWarm(next);
+  }
 
   function follow(event: MouseEvent<HTMLAnchorElement>, next: Bookmark | null) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (!next) { close(); return; }
+    if (reading) return;
     const cover = event.currentTarget.querySelector<HTMLElement>(".volume-cover");
-    history.pushState({ ...history.state, [shelfHistoryKey]: true }, "", libraryUrl(next));
-    show(next, cover ? measureCover(cover) : null);
-    if (event.detail === 0 || matchMedia("(hover: hover)").matches) {
-      requestAnimationFrame(() => stage.current?.querySelector<HTMLElement>(".book-frame-host")?.focus({ preventScroll: true }));
-    }
+    const rect = shelf.current?.getBoundingClientRect();
+    history.pushState({ ...history.state, [FROM_SHELF]: true }, "", libraryUrl(next));
+    const shelfRect = rect ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height } : null;
+    take(next, cover ? measureCover(cover) : null, shelfRect, event.detail === 0 || matchMedia("(hover: hover)").matches);
   }
 
   return (
@@ -144,34 +182,63 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
         {reading ? (
           <>
             <h1 className="visually-hidden">{volumes[reading.book].title} sketchbook</h1>
-            <a className="volume-back" href={libraryUrl()} aria-label="back to sketchbooks" onClick={event => follow(event, null)}>
+            <a className="volume-back" href={libraryUrl()} aria-label="back to sketchbooks" onClick={(event) => follow(event, null)}>
               {"<-"}
             </a>
           </>
-        ) : <h1>sketchbooks</h1>}
-        <div className="volume-stage" ref={stage} data-reading={isOpen}>
-          {reading ? (
-            <BookFrame key={libraryUrl(reading)} surface="library" start={reading} pickup={pickup.current}
-              onTurn={remember} onEscape={close} />
-          ) : (
-            <nav className="volume-shelf" ref={shelf} aria-label="Sketchbook volumes">
-              {bookIds.map(id => {
-                const volume = volumes[id];
-                const next = { book: id, page: places[id] ?? 2 };
-                return (
-                  <a key={id} data-volume={id} href={libraryUrl(next) + (entryResolved ? "" : "#open")} onClick={event => follow(event, next)}
-                    aria-label={`Open ${volume.title}`}>
-                    <span className="volume-cover" style={{ aspectRatio: `${volume.cover.width} / ${volume.cover.height}` }}>
-                      <img {...volume.cover} alt="" draggable="false" />
-                    </span>
-                    <span className="volume-name">{volume.title}</span>
-                  </a>
-                );
-              })}
-            </nav>
+        ) : <h1 data-returned={returned ? "" : undefined}>sketchbooks</h1>}
+        <div className="volume-stage" data-reading={isOpen}>
+          <nav
+            className="volume-shelf"
+            ref={shelf}
+            aria-label="Sketchbook volumes"
+            data-leaving={reading ? (leaving ? "fade" : "") : undefined}
+            data-returned={!reading && returned ? "" : undefined}
+            inert={!!reading}
+            style={reading ? { position: "fixed", ...(leaving && px(leaving)) } : undefined}
+          >
+            {bookIds.map((id) => {
+              const volume = volumes[id];
+              const next = { book: id, page: places[id] ?? 2 };
+              return (
+                <a
+                  key={id}
+                  data-volume={id}
+                  data-taken={reading?.book === id || returned?.book === id || undefined}
+                  href={libraryUrl(next) + (entryResolved ? "" : "#open")}
+                  aria-label={`Open ${volume.title}`}
+                  onClick={(event) => follow(event, next)}
+                  onPointerEnter={() => reachFor(next)}
+                  onPointerDown={() => reachFor(next)}
+                  onFocus={() => reachFor(next)}
+                >
+                  <span className="volume-cover" style={{ aspectRatio: `${volume.cover.width} / ${volume.cover.height}` }}>
+                    <img {...volume.cover} alt="" draggable="false" />
+                  </span>
+                  <span className="volume-name">{volume.title}</span>
+                </a>
+              );
+            })}
+          </nav>
+          {place && (
+            <div className="volume-desk" data-away={!reading || undefined}>
+              <LibraryBook
+                place={place}
+                open={!!reading && !closing}
+                away={!reading}
+                pickup={pickup}
+                warm={warm}
+                focus={focusBook}
+                onTurn={remember}
+                onClose={close}
+                onShut={shut}
+              />
+            </div>
           )}
         </div>
       </main>
     </div>
   );
 }
+
+const px = (rect: Rect): CSSProperties => ({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
