@@ -55,44 +55,63 @@ export function swipeToShelf(doc: Document, close: () => void) {
   return () => { controller.abort(); reset(); };
 }
 
-// Safari supplies native magnify/rotate events. Chromium supplies Ctrl-wheel
-// for a pinch. The reader handles both. Unmodified precision scroll supplies
-// the two-finger translation, independently of the book's scale and rotation.
-export function trackpadPan(doc: Document) {
+// Two-finger scrolling belongs to the reader, which turns the leaf under the
+// fingers and settles it toward the direction of travel. On a laptop, one swipe
+// should turn one spread, as in a printed book: the momentum that keeps arriving
+// after the fingers lift is absorbed once the swipe has carried a full turn.
+// A fresh swipe is let through at once, even while the old tail is still fading.
+// Mouse notches already turn exactly one spread each and pass straight through.
+export function oneSpreadPerSwipe(doc: Document) {
   const win = doc.defaultView;
-  const object = doc.querySelector<HTMLElement>(".book-object");
-  if (!win || !object) return () => {};
-  let x = 0, y = 0;
-  let rest: number | undefined;
-  function release() {
-    window.clearTimeout(rest);
-    rest = undefined;
-    object?.removeAttribute("data-panning");
-    object?.style.removeProperty("translate");
+  let swipe: { axis: "x" | "y"; dir: number; travel: number; last: number; time: number; spent: boolean } | null = null;
+
+  function distance() {
+    // The reader's own length for one turn: a little over two thirds of a leaf.
+    const leaf = doc.querySelector<HTMLElement>("#leaves .leaf");
+    return Math.min(245, Math.max(150, (leaf?.offsetWidth ?? 300) * .68));
   }
   function wheel(event: WheelEvent) {
-    if (!win || !object || !event.cancelable || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
-        event.deltaMode !== 0 || !win.matchMedia("(any-pointer: fine)").matches) return;
-    const target = event.target as Element;
-    if (doc.querySelector("dialog[open]") || !target.closest(".reading-space") ||
-        (rest === undefined && !target.closest(".leaf"))) return;
-    const magnitude = Math.max(Math.abs(event.deltaX), Math.abs(event.deltaY));
-    if (rest === undefined && (magnitude === 100 || magnitude === 120)) return; // A mouse-wheel notch.
-    event.preventDefault();
-    event.stopPropagation();
-    if (rest === undefined) {
-      const offset = win.getComputedStyle(object).translate.split(" ").map(parseFloat);
-      x = offset[0] || 0;
-      y = offset[1] || 0;
+    if (event.ctrlKey || event.metaKey || event.altKey || !event.cancelable) return;
+    const target = event.target as Element | null;
+    if (!target?.closest?.(".reading-space") || target.closest("dialog, .rail")) return;
+    const axis = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? "x" : "y";
+    const delta = axis === "x" ? event.deltaX : event.deltaY;
+    const magnitude = Math.abs(delta);
+    if (!magnitude) return;
+    const notch = event.deltaMode !== 0 || magnitude === 100 || magnitude === 120;
+    if (notch) { swipe = null; return; }
+    const dir = Math.sign(delta);
+    const now = event.timeStamp;
+    const fresh = !swipe || now - swipe.time > 140 || dir !== swipe.dir || axis !== swipe.axis ||
+      // Fingers landing again inside a fading tail: the deltas climb sharply.
+      (swipe.spent && magnitude >= 4 && magnitude > swipe.last * 1.8);
+    if (fresh) swipe = { axis, dir, travel: 0, last: magnitude, time: now, spent: false };
+    const current = swipe!;
+    current.time = now;
+    current.last = magnitude;
+    if (current.spent) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
     }
-    const bound = (value: number, extent: number) => Math.max(-extent * .45, Math.min(extent * .45, value));
-    x = bound(x - event.deltaX, object.offsetWidth);
-    y = bound(y - event.deltaY, object.offsetHeight);
-    object.setAttribute("data-panning", "");
-    object.style.translate = x + "px " + y + "px";
-    window.clearTimeout(rest);
-    rest = window.setTimeout(release, 130);
+    current.travel += magnitude;
+    if (current.travel >= distance() * .9) current.spent = true;
   }
-  doc.addEventListener("wheel", wheel, { capture: true, passive: false });
-  return () => { doc.removeEventListener("wheel", wheel, true); release(); };
+  // Capture on the window runs before the reader's own wheel listener.
+  win?.addEventListener("wheel", wheel, { capture: true, passive: false });
+  return () => win?.removeEventListener("wheel", wheel, { capture: true });
+}
+
+// The reader picks the book up on a pinch over the paper (Safari gesture
+// events, or Ctrl-wheel in Chromium and Firefox). A pinch that misses the
+// paper should not zoom the whole site instead, so it is absorbed here.
+export function keepPinchOnPaper(doc: Document) {
+  function wheel(event: WheelEvent) {
+    if (!event.ctrlKey || !event.cancelable) return;
+    const target = event.target as Element | null;
+    if (!target?.closest?.(".reading-space") || target.closest(".leaf, dialog")) return;
+    event.preventDefault();
+  }
+  doc.addEventListener("wheel", wheel, { passive: false });
+  return () => doc.removeEventListener("wheel", wheel);
 }

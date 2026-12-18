@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { bookIds, libraryUrl, readerUrl, validBookmark, volumes, type Bookmark } from "./book";
 import { carryCover, type CoverPose } from "./cover-motion";
-import { swipeToShelf, trackpadPan } from "./library-gestures";
+import { keepPinchOnPaper, oneSpreadPerSwipe, swipeToShelf } from "./library-gestures";
 import { mobileBookSurface } from "./mobile-book-surface";
 import "./book-frame.css";
 
@@ -141,7 +141,8 @@ export function BookFrame({ start, target, pickup, surface, onTurn, onEscape }: 
       zoom?.observe(doc.documentElement, { attributes: true, attributeFilter: ["class"] });
       const releaseSurface = surface === "library" ? mobileBookSurface(element, doc) : null;
       const stopSwipe = surface === "library" ? swipeToShelf(doc, () => callbacks.current.onEscape?.()) : null;
-      const stopPan = surface === "library" ? trackpadPan(doc) : null;
+      const stopPinch = surface === "library" ? keepPinchOnPaper(doc) : null;
+      const stopSwipeTail = surface === "library" ? oneSpreadPerSwipe(doc) : null;
       doc.addEventListener("keydown", key);
       remember();
       disconnect = () => {
@@ -149,7 +150,8 @@ export function BookFrame({ start, target, pickup, surface, onTurn, onEscape }: 
         firstSpread?.disconnect();
         readerHistory.pushState = push;
         stopSwipe?.();
-        stopPan?.();
+        stopPinch?.();
+        stopSwipeTail?.();
         zoom?.disconnect();
         releaseSurface?.();
         element?.removeAttribute("data-zooming");

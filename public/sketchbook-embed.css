@@ -9,7 +9,7 @@
   background: transparent;
 }
 :root[data-surface="ribbon"] { color-scheme: dark; --ink: #f2eee4; --muted: #c1bfb4; --desk: #292d29; --rule: #61675f; }
-html, body { background: transparent; overflow: hidden; }
+html, body { background: transparent; overflow: hidden; overscroll-behavior: none; }
 .reader {
   height: 100dvh; min-height: 0; padding: 0;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -52,7 +52,6 @@ html, body { background: transparent; overflow: hidden; }
   position: relative;
 }
 [data-surface="library"] .reading-space { margin: 0; touch-action: none; }
-[data-surface="library"] .reading-space:has([data-panning]) { overflow: clip; }
 :root[data-surface="library"][data-mobile-surface],
 :root[data-surface="library"][data-mobile-surface] body { background: transparent; }
 [data-mobile-surface] .reader {
@@ -65,11 +64,6 @@ html, body { background: transparent; overflow: hidden; }
 [data-mobile-surface] .reading-space:has(.in-hand) {
   overflow: visible;
   z-index: 5;
-}
-[data-surface="library"] .book-object { transition: translate 200ms ease-out; }
-[data-surface="library"] .book-object[data-panning] { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  [data-surface="library"] .book-object { transition: none; }
 }
 [data-surface="library"] .book-frame {
   width: min(calc(100cqw - 24px), calc((100cqh - 26px) * var(--ratio) * 2));
