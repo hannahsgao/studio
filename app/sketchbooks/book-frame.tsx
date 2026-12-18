@@ -6,6 +6,18 @@ import "./book-frame.css";
 
 export type Reader = { frame: HTMLIFrameElement; doc: Document; win: Window };
 
+// Send the reader to a spread through its own address traversal, which decodes
+// the new spread before letting go of the old one. False until it has a volume.
+export function moveReader(doc: Document, win: Window, place: Bookmark) {
+  const current = doc.querySelector<HTMLElement>("#books [aria-current]");
+  if (!current) return false;
+  if (current.dataset.key !== place.book || win.location.hash !== `#page=${place.page}`) {
+    win.history.replaceState(null, "", readerUrl(place));
+    win.dispatchEvent(new Event("popstate"));
+  }
+  return true;
+}
+
 type FrameProps = {
   start: Bookmark;
   target?: Bookmark;
@@ -133,16 +145,10 @@ export function BookFrame({ start, target, surface, shown = true, inert = false,
     const choices = doc?.getElementById("books");
     if (!ready || !targetBook || !targetPage || !doc || !win || !choices) return;
     const place = { book: targetBook, page: targetPage };
-    // Wait for the reader's first volume, then use its own address traversal:
-    // it decodes the new spread before letting go of the old one.
+    // Wait for the reader's first volume before moving it.
     const observer = new MutationObserver(move);
     function move() {
-      const current = choices!.querySelector<HTMLElement>("[aria-current]");
-      if (!current) return;
-      observer.disconnect();
-      if (current.dataset.key === place.book && win!.location.hash === `#page=${place.page}`) return;
-      win!.history.replaceState(null, "", readerUrl(place));
-      win!.dispatchEvent(new Event("popstate"));
+      if (moveReader(doc!, win!, place)) observer.disconnect();
     }
     observer.observe(choices, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
     move();

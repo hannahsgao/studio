@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { SiteHeader } from "../site-header";
-import { bookIds, libraryBookmark, libraryUrl, validBookmark, volumes, type Bookmark, type Volume } from "./book";
+import { bookIds, libraryBookmark, libraryUrl, volumes, type Bookmark, type Volume } from "./book";
 import { carryCover, measureCover, type CoverPose } from "./cover-motion";
 import { LibraryBook } from "./library-book";
 import { swipeToShelf } from "./library-gestures";
 
-const PLACES_KEY = "studio:library:places";
 // Marks the history entry pushed when a book is taken off the shelf.
 const FROM_SHELF = "studioSketchbookFromShelf";
 
@@ -37,7 +36,9 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
   const [leaving, setLeaving] = useState<Rect | null>(null);
   const [returned, setReturned] = useState<{ book: Volume; from: CoverPose | null } | null>(null);
   const [entryResolved, setEntryResolved] = useState(false);
-  const [places, setPlaces] = useState<Partial<Record<Volume, number>>>(initial ? { [initial.book]: initial.page } : {});
+  // A spread someone linked to; its book opens there once. Every other opening
+  // starts at the first spread, just inside the cover.
+  const [shared, setShared] = useState<Bookmark | null>(initial);
   const shelf = useRef<HTMLElement>(null);
   // Turns reported before the reader reaches the requested spread are stale.
   const pending = useRef<Bookmark | null>(null);
@@ -46,6 +47,7 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
 
   const take = useCallback((next: Bookmark, from: CoverPose | null = null, shelfRect: Rect | null = null, focus = false) => {
     pending.current = next;
+    setShared((link) => (link?.book === next.book ? null : link));
     setFocusBook(focus);
     setPlace(next);
     setPickup(from);
@@ -82,22 +84,6 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
     return () => flight?.cancel();
   }, [returned]);
 
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(PLACES_KEY) ?? "{}");
-      const restored: Partial<Record<Volume, number>> = {};
-      for (const book of bookIds) {
-        if (validBookmark({ book, page: saved?.[book] })) restored[book] = saved[book];
-      }
-      setPlaces((current) => ({ ...restored, ...current }));
-    } catch { /* The address still keeps the open spread. */ }
-  }, []);
-
-  useEffect(() => {
-    if (!Object.keys(places).length) return;
-    try { sessionStorage.setItem(PLACES_KEY, JSON.stringify(places)); } catch { /* Bookmarks are optional. */ }
-  }, [places]);
-
   useLayoutEffect(() => {
     function restore() {
       const next = addressed();
@@ -113,8 +99,8 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
         (navigation?.type === "back_forward" && history.state?.[FROM_SHELF]))) {
       restore();
     } else if (next || location.search || location.hash) {
-      // A shared spread starts at the shelf, remembered as its cover's place.
-      if (next) setPlaces((current) => ({ ...current, [next.book]: next.page }));
+      // A shared spread starts at the shelf, and its cover opens there.
+      if (next) setShared(next);
       const { [FROM_SHELF]: _, ...rest } = history.state ?? {};
       history.replaceState(rest, "", libraryUrl());
     }
@@ -153,7 +139,6 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
     if (turned.book !== reading?.book) return;
     if (pending.current && pending.current.page !== turned.page) return;
     pending.current = null;
-    setPlaces((current) => current[turned.book] === turned.page ? current : { ...current, [turned.book]: turned.page });
     const url = libraryUrl(turned);
     if (location.pathname + location.search !== url) history.replaceState(history.state, "", url);
   }
@@ -199,7 +184,7 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
           >
             {bookIds.map((id) => {
               const volume = volumes[id];
-              const next = { book: id, page: places[id] ?? 2 };
+              const next = shared?.book === id ? shared : { book: id, page: 2 };
               return (
                 <a
                   key={id}

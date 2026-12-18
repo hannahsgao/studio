@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { bookIds, readerUrl, volumes, type Bookmark, type Volume } from "./book";
-import { BookFrame, type Reader } from "./book-frame";
+import { BookFrame, moveReader, type Reader } from "./book-frame";
 import { bookSurface } from "./book-surface";
 import { carryCover, measureCover, type CoverPose } from "./cover-motion";
 import { keepPinchOnPaper, oneSpreadPerSwipe, swipeToShelf } from "./library-gestures";
@@ -104,6 +104,8 @@ export function LibraryBook({ place, open, away, pickup, warm, focus, onTurn, on
     opened.current = false;
     // The host has just moved from the shelf into the reading layout.
     measureDesk.current?.();
+    // The reader may have been left on another spread of this same book.
+    if (reader.current) moveReader(reader.current.doc, reader.current.win, place);
     flight.current?.cancel();
     flight.current = cover.current ? carryCover(cover.current, pickup) : undefined;
     if (!flight.current) { setAtSpine(true); return; }
