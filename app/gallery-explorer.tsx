@@ -215,6 +215,32 @@ export function GalleryExplorer() {
     if (direction) goTo(sectionIndex + direction);
   });
 
+  // The arrow keys walk the wall from anywhere on the page, not only once it
+  // has focus; Escape there switches to the grid.
+  const key = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target as HTMLElement;
+    if (target.isContentEditable || target.closest("input, textarea, select")) return;
+    if (event.key === "Escape") {
+      if (!gallery.current?.contains(target)) return;
+      event.preventDefault();
+      setView("grid");
+      toggle.current?.focus({ preventScroll: true });
+      return;
+    }
+    const step = KEY_STEPS[event.key];
+    if (!step) return;
+    event.preventDefault();
+    goTo(step(sectionIndex));
+  });
+
+  useEffect(() => {
+    if (!onWall || focused) return;
+    const listener = (event: KeyboardEvent) => key(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [onWall, focused]);
+
   useEffect(() => {
     const element = experience.current;
     if (!onWall || focused || !element) return;
@@ -250,6 +276,7 @@ export function GalleryExplorer() {
         }
       />
 
+      <h1 className="visually-hidden">Gallery</h1>
       <main
         id="gallery"
         ref={gallery}
@@ -262,19 +289,6 @@ export function GalleryExplorer() {
           editorial: isLaptop ? "Artwork grid" : "Artwork gallery",
         }[mode]}
         style={onWall ? { "--studio-stool-width": `${inches(STOOL_INCHES.width)}px` } as CSSProperties : undefined}
-        onKeyDown={(event) => {
-          if (!onWall) return;
-          if (event.key === "Escape") {
-            event.preventDefault();
-            setView("grid");
-            toggle.current?.focus({ preventScroll: true });
-            return;
-          }
-          const step = KEY_STEPS[event.key];
-          if (!step) return;
-          event.preventDefault();
-          goTo(step(sectionIndex));
-        }}
         onTouchStart={(event) => {
           const touch = event.touches[0];
           if (onWall && touch) touchStart.current = { x: touch.clientX, y: touch.clientY };

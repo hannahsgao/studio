@@ -137,11 +137,7 @@ body {
 .about-page,
 .blog-page {
   box-sizing: border-box;
-  padding: 0 var(--page-gutter) var(--gallery-block-padding);
-}
-
-.blog-page {
-  padding-top: clamp(28px, 4vw, 48px);
+  padding: clamp(28px, 4vw, 48px) var(--page-gutter) var(--gallery-block-padding);
 }
 
 .about-content {

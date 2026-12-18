@@ -12,9 +12,18 @@ export default function AboutPage() {
     <>
       <SiteHeader currentPage="about" />
       <main className="about-page">
+        <h1 className="visually-hidden">Hannah Gao</h1>
         <div className="about-content">
           <figure className="about-hero">
-            <img src={ABOUT_PHOTO.src} alt={ABOUT_PHOTO.title} loading="eager" fetchPriority="high" decoding="async" />
+            <img
+              src={ABOUT_PHOTO.src}
+              srcSet="/artwork/studio-pic-1000.webp 1000w, /artwork/studio-pic-2000.webp 2000w"
+              sizes="(max-width: 1064px) 100vw, 1000px"
+              alt={ABOUT_PHOTO.title}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+            />
             <ArtworkCaption artwork={ABOUT_PHOTO} />
           </figure>
           <section className="about-copy" aria-label="About Hannah Gao">

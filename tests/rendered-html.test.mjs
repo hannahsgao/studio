@@ -103,7 +103,8 @@ test("walls keep their order and works; Bastion stays grid-only", () => {
 
 test("every image the site references exists", () => {
   const files = [...WALL_WORKS, ...GRID_ONLY].flatMap((work) => [work.src, work.preview, work.scale]);
-  files.push(ABOUT_PHOTO.src, "/gallery/studio-stool-1x.webp", "/gallery/studio-stool-2x.webp",
+  files.push(ABOUT_PHOTO.src, "/artwork/studio-pic-1000.webp", "/artwork/studio-pic-2000.webp",
+    "/sketchbooks/covers/minimole-480.webp", "/sketchbooks/covers/s1-480.webp", "/sketchbooks/covers/s2-480.webp", "/gallery/studio-stool-1x.webp", "/gallery/studio-stool-2x.webp",
     "/gallery/plaster-grain.webp", "/gallery/windowlight.svg", "/blog/thalassophilia.webp", "/signature.svg");
   for (const src of files) {
     assert.ok(publicFile(src), `${src} is missing`);
@@ -174,7 +175,7 @@ test("wheel navigation normalizes line and page scrolling and allows reversals",
 
 test("the blog lists thalassophilia but not the unlisted essay", async () => {
   const html = await page("/blog");
-  assert.match(html, /<title>hannah gao ✶ \| blog<\/title>/);
+  assert.match(html, /<title>writing — hannah gao ✶<\/title>/);
   assert.match(html, /<h1 class="visually-hidden">Blog<\/h1>/);
   assert.match(html, /<a href="\/blog\/thalassophilia">thalassophilia<\/a><time dateTime="2025-12-18">12\.18\.2025<\/time>/);
   assert.doesNotMatch(html, /new-frontiers|new frontiers/);
@@ -236,6 +237,13 @@ test("the original sketchbook address forwards to the library", async () => {
   }
 });
 
-test("the old exhibition page is gone", async () => {
-  assert.equal((await render("/gallery-exhibit")).status, 404);
+test("a missing page says so, inside the site, with a 404", async () => {
+  for (const path of ["/gallery-exhibit", "/nope"]) {
+    const response = await render(path);
+    assert.equal(response.status, 404, path);
+    const html = await response.text();
+    assert.match(html, /<meta content="noindex" name="robots"\/>/);
+    assert.match(html, /<h1 class="blog-title">nothing here<\/h1>/);
+    assertNavigation(html, undefined);
+  }
 });

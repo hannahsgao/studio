@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 type SiteHeaderProps = {
-  currentPage: "gallery" | "about" | "blog" | "sketchbooks";
+  // Omitted on pages outside the menu, such as the 404.
+  currentPage?: "gallery" | "about" | "blog" | "sketchbooks";
   galleryControl?: ReactNode;
   isInert?: boolean;
 };
@@ -20,7 +21,7 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   return (
     <header
-      className={`site-header site-header--${currentPage}`}
+      className={`site-header site-header--${currentPage ?? "other"}`}
       inert={isInert}
     >
       {currentPage !== "gallery" && (

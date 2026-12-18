@@ -169,7 +169,8 @@ export function LibraryBook({ place, open, away, pickup, warm, focus, onTurn, on
       onTurn={onTurn} onEscape={onClose} onReader={connect}>
       <div className="reader-cover-plane" aria-hidden="true" data-single={place.page === 1 || undefined}>
         <span className="reader-cover" ref={cover} style={{ "--cover-ratio": image.width / image.height } as CSSProperties}>
-          <img {...image} alt="" draggable="false" />
+          {/* The shelf's own copy, already loaded: the cover is in motion and soon opens. */}
+          <img {...image} sizes="230px" alt="" draggable="false" />
         </span>
       </div>
     </BookFrame>
