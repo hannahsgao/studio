@@ -1,235 +1,57 @@
 "use client";
 
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { ArtworkCaption, artworkDetails } from "./artwork-caption";
 import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from "react";
-import { ArtworkCaption } from "./artwork-caption";
-import type { Artwork } from "./artworks";
-import { SiteHeader } from "./site-header";
-import {
-  ARTWORK_GAP_INCHES,
-  GALLERY_SECTIONS,
-  STUDIO_STOOL_HEIGHT_INCHES,
-  STUDIO_STOOL_WIDTH_INCHES,
-  artworkDisplaySize,
-  getPixelsPerInch,
-  makeMainGallerySections,
-} from "./gallery-sections";
-import { GalleryNavigator } from "./gallery-navigator";
+  GAP_INCHES, GRID_ONLY, SALON_GAP_INCHES, SECTIONS, STOOL_INCHES, WALL_WORKS,
+  pixelsPerInch, wallSize, type Artwork,
+} from "./artworks";
 import { createWheelNavigation } from "./gallery-input";
+import { GalleryNavigator } from "./gallery-navigator";
+import { SiteHeader } from "./site-header";
 
-const MIN_LAPTOP_WIDTH = 900;
-const LAPTOP_MEDIA_QUERY = `(min-width: ${MIN_LAPTOP_WIDTH}px)`;
+const GRID_WORKS = [...WALL_WORKS, ...GRID_ONLY];
+const LAST_SECTION = SECTIONS.length - 1;
 
-type GalleryMode = "editorial" | "grid" | "scale";
-const EDITORIAL_ORDER = GALLERY_SECTIONS.flatMap((section) => section.sources);
+// Laptops hang the work at physical scale ("scale") or show a grid ("editorial").
+// Phones show one column ("editorial") or a packed two-column grid ("grid").
+type Mode = "scale" | "editorial" | "grid";
 
-const GRID_PREVIEWS: Record<string, string> = {
-  "/artwork/studio-pic-stanford.jpg":
-    "/artwork/editorial/studio-pic-stanford-480.webp",
-  "/artwork/DONTLOOKATME.jpg":
-    "/artwork/editorial/DONTLOOKATME-480.webp",
-  "/artwork/DONTLOOK-sketch.jpg":
-    "/artwork/grid/DONTLOOK-sketch-640.webp",
-  "/artwork/unravel.jpg": "/artwork/grid/unravel-640.webp",
-  "/artwork/blame.jpg": "/artwork/grid/blame-640.webp",
-  "/artwork/handsoff.jpg": "/artwork/grid/handsoff-640.webp",
-  "/artwork/rising.jpg": "/artwork/editorial/rising-640.webp",
-  "/artwork/genesis.jpg": "/artwork/grid/genesis-640.webp",
-  "/artwork/heritage.jpg": "/artwork/editorial/heritage-520.webp",
-  "/artwork/fresh.jpg": "/artwork/grid/fresh-640.webp",
-  "/artwork/bastion.jpg": "/artwork/editorial/bastion-480.webp",
-  "/artwork/anubis-dream.jpg": "/artwork/grid/anubis-dream-640.webp",
-  "/artwork/the-walls-we-build.jpg":
-    "/artwork/grid/the-walls-we-build-640.webp",
-  "/artwork/wash.jpg": "/artwork/grid/wash-640.webp",
-  "/artwork/mirror:rorrim.jpg": "/artwork/grid/mirror:rorrim-640.webp",
-  "/artwork/inside-out.jpg": "/artwork/grid/inside-out-640.webp",
-  "/artwork/reflection.jpg": "/artwork/grid/reflection-640.webp",
-  "/artwork/oasis.jpg": "/artwork/grid/oasis-640.webp",
-  "/artwork/roar.jpg": "/artwork/grid/roar-640.webp",
-  "/artwork/cozy.jpg": "/artwork/editorial/cozy-640.webp",
-  "/artwork/boots.jpg": "/artwork/grid/boots-640.webp",
-  "/artwork/cows.jpg": "/artwork/grid/cows-640.webp",
-  "/artwork/pick.jpg": "/artwork/grid/pick-640.webp",
-  "/artwork/gotcha.jpg": "/artwork/grid/gotcha-640.webp",
-  "/artwork/still-life-egg.jpg":
-    "/artwork/grid/still-life-egg-640.webp",
-  "/artwork/still-life.jpg": "/artwork/grid/still-life-640.webp",
-};
+const label = ({ title, medium, width, height, year }: Artwork) =>
+  [title, medium, width !== null && height !== null ? `${width} by ${height} inches` : null, year]
+    .filter(Boolean).join(", ");
 
-const EDITORIAL_IMAGE_SIZES: Record<
-  string,
-  { width: number; height: number }
-> = {
-  "/artwork/DONTLOOK-sketch.jpg": { width: 1500, height: 2000 },
-  "/artwork/DONTLOOKATME.jpg": { width: 1399, height: 2000 },
-  "/artwork/anubis-dream.jpg": { width: 1589, height: 2000 },
-  "/artwork/bastion.jpg": { width: 1572, height: 2000 },
-  "/artwork/blame.jpg": { width: 2000, height: 1999 },
-  "/artwork/boots.jpg": { width: 1521, height: 2000 },
-  "/artwork/cows.jpg": { width: 2000, height: 1988 },
-  "/artwork/cozy.jpg": { width: 2000, height: 1457 },
-  "/artwork/fresh.jpg": { width: 1321, height: 2000 },
-  "/artwork/gotcha.jpg": { width: 2000, height: 1500 },
-  "/artwork/handsoff.jpg": { width: 2000, height: 1984 },
-  "/artwork/genesis.jpg": { width: 1443, height: 2178 },
-  "/artwork/heritage.jpg": { width: 1526, height: 2000 },
-  "/artwork/inside-out.jpg": { width: 2000, height: 1977 },
-  "/artwork/mirror:rorrim.jpg": { width: 2000, height: 1933 },
-  "/artwork/oasis.jpg": { width: 1500, height: 2000 },
-  "/artwork/pick.jpg": { width: 1506, height: 2000 },
-  "/artwork/reflection.jpg": { width: 1996, height: 2000 },
-  "/artwork/rising.jpg": { width: 1027, height: 2000 },
-  "/artwork/roar.jpg": { width: 1612, height: 2000 },
-  "/artwork/still-life-egg.jpg": { width: 1500, height: 2000 },
-  "/artwork/still-life.jpg": { width: 2000, height: 1416 },
-  "/artwork/studio-pic-stanford.jpg": { width: 1500, height: 2000 },
-  "/artwork/the-walls-we-build.jpg": { width: 1970, height: 2000 },
-  "/artwork/unravel.jpg": { width: 1341, height: 2000 },
-  "/artwork/wash.jpg": { width: 1984, height: 2000 },
-};
+// Start loading the original before the focus view opens, including for keyboard and touch.
+const warm = (artwork: Artwork) => { new Image().src = artwork.src; };
 
-type GalleryExplorerProps = {
-  artworks: Artwork[];
-};
+type Open = (artwork: Artwork, trigger: HTMLButtonElement) => void;
 
-function scalePreviewSource(artwork: Artwork) {
-  return artwork.scaleSrc ?? GRID_PREVIEWS[artwork.src] ?? artwork.src;
-}
-
-function artworkLabel(artwork: Artwork) {
-  return [
-    artwork.title,
-    artwork.medium,
-    artwork.width !== null && artwork.height !== null
-      ? `${artwork.width} by ${artwork.height} inches`
-      : null,
-    artwork.year,
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
-
-function orderEditorialArtworks(artworks: Artwork[]) {
-  const artworkBySource = new Map(
-    artworks.map((artwork) => [artwork.src, artwork]),
-  );
-  if (artworkBySource.size !== artworks.length) {
-    throw new Error("Editorial gallery requires unique artwork sources.");
-  }
-
-  const ordered = EDITORIAL_ORDER.flatMap((source) => {
-    const artwork = artworkBySource.get(source);
-    if (!artwork) return [];
-    artworkBySource.delete(source);
-    return [artwork];
-  });
-
-  return [...ordered, ...artworkBySource.values()];
-}
-
-function GalleryArchitecture() {
-  return (
-    <div className="gallery-architecture" aria-hidden="true">
-      <div className="gallery-architecture__wall" />
-      <div className="gallery-architecture__light" />
-    </div>
-  );
-}
-
-function ScaleReference({ pixelsPerInch }: { pixelsPerInch: number }) {
-  return (
-    <figure
-      className="scale-gallery-reference"
-      style={{
-        width: STUDIO_STOOL_WIDTH_INCHES * pixelsPerInch,
-        height: STUDIO_STOOL_HEIGHT_INCHES * pixelsPerInch,
-      }}
-      role="img"
-      aria-label="Studio stool"
-    >
-      <img
-        src="/gallery/studio-stool@1x.webp"
-        srcSet="/gallery/studio-stool@1x.webp 1x, /gallery/studio-stool@2x.webp 2x"
-        width="128"
-        height="216"
-        alt=""
-        decoding="async"
-        draggable="false"
-      />
-    </figure>
-  );
-}
-
-// Start the original before the dialog opens, including for keyboard and touch.
-function warmArtwork(artwork: Artwork) {
-  const image = new Image();
-  image.src = artwork.src;
-}
-
-type EditorialArtworkProps = {
-  artwork: Artwork;
-  artworkIndex: number;
-  eagerCount: number;
-  onOpenArtwork: (
-    artwork: Artwork,
-    trigger: HTMLButtonElement,
-  ) => void;
-};
-
-function EditorialArtwork({
-  artwork,
-  artworkIndex,
-  eagerCount,
-  onOpenArtwork,
-}: EditorialArtworkProps) {
-  const imageSize = EDITORIAL_IMAGE_SIZES[artwork.src];
-  const previewSrc =
-    GRID_PREVIEWS[artwork.src] ?? artwork.scaleSrc ?? artwork.src;
-  if (!imageSize) {
-    throw new Error(
-      `Editorial gallery is missing image dimensions for ${artwork.src}.`,
-    );
-  }
-
+function GridArtwork({ artwork, index, eager, onOpen }: { artwork: Artwork; index: number; eager: number; onOpen: Open }) {
   return (
     <figure
       className="artwork editorial-gallery__artwork"
-      data-gallery-index={artworkIndex + 1}
-      style={
-        {
-          "--gallery-entry-delay": `${Math.min(artworkIndex, 12) * 35}ms`,
-          "--artwork-aspect-ratio": imageSize.width / imageSize.height,
-        } as CSSProperties
-      }
+      style={{
+        "--gallery-entry-delay": `${Math.min(index, 12) * 35}ms`,
+        "--artwork-aspect-ratio": artwork.pixels.width / artwork.pixels.height,
+      } as CSSProperties}
     >
       <button
         className="editorial-artwork-trigger"
         type="button"
         aria-haspopup="dialog"
-        aria-label={`Focus ${artworkLabel(artwork)}`}
-        onPointerEnter={() => warmArtwork(artwork)}
-        onFocus={() => warmArtwork(artwork)}
-        onClick={(event) => onOpenArtwork(artwork, event.currentTarget)}
+        aria-label={`Focus ${label(artwork)}`}
+        onPointerEnter={() => warm(artwork)}
+        onFocus={() => warm(artwork)}
+        onClick={(event) => onOpen(artwork, event.currentTarget)}
       >
         <picture>
-          {previewSrc !== artwork.src && <source srcSet={previewSrc} />}
+          <source srcSet={artwork.preview} />
           <img
             src={artwork.src}
-            width={imageSize.width}
-            height={imageSize.height}
+            {...artwork.pixels}
             alt=""
-            loading={artworkIndex < eagerCount ? "eager" : "lazy"}
-            fetchPriority={artworkIndex === 0 ? "high" : "auto"}
+            loading={index < eager ? "eager" : "lazy"}
+            fetchPriority={index === 0 ? "high" : "auto"}
             decoding="async"
           />
         </picture>
@@ -239,530 +61,371 @@ function EditorialArtwork({
   );
 }
 
-function EditorialGallery({
-  artworks,
-  mode,
-  onOpenArtwork,
-}: {
-  artworks: Artwork[];
-  mode: Exclude<GalleryMode, "scale">;
-  onOpenArtwork: EditorialArtworkProps["onOpenArtwork"];
-}) {
-  const compactGridRef = useRef<HTMLDivElement>(null);
+function Grid({ artworks, compact, onOpen }: { artworks: Artwork[]; compact: boolean; onOpen: Open }) {
+  const grid = useRef<HTMLDivElement>(null);
+
+  // The phone grid packs two columns of natural height. Every card stays in one
+  // grid row, in reading and tab order, offset down by what sits above it.
   useLayoutEffect(() => {
-    const grid = compactGridRef.current;
-    if (!grid) return;
-
-    const cards = Array.from(
-      grid.querySelectorAll<HTMLElement>(":scope > .artwork"),
-    );
-    const packColumns = () => {
-      const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+    const element = grid.current;
+    if (!compact || !element) return;
+    const cards = Array.from(element.children as HTMLCollectionOf<HTMLElement>);
+    const pack = () => {
+      const gap = parseFloat(getComputedStyle(element).rowGap) || 0;
       const heights = cards.map((card) => card.getBoundingClientRect().height);
-      const nextTop = [0, 0];
-
-      // Stack the cards in one grid row to preserve their reading and tab order.
+      const tops = [0, 0];
       cards.forEach((card, index) => {
-        const column = nextTop[0] <= nextTop[1] ? 0 : 1;
+        const column = tops[0] <= tops[1] ? 0 : 1;
         card.style.setProperty("--compact-cell", `1 / ${column + 1}`);
-        card.style.setProperty("--compact-offset", `${nextTop[column]}px`);
-        nextTop[column] += heights[index] + gap;
+        card.style.setProperty("--compact-offset", `${tops[column]}px`);
+        tops[column] += heights[index] + gap;
       });
     };
-
-    packColumns();
-    const observer = new ResizeObserver(packColumns);
+    pack();
+    const observer = new ResizeObserver(pack);
     cards.forEach((card) => observer.observe(card));
     return () => observer.disconnect();
-  }, [artworks, mode]);
+  }, [artworks, compact]);
 
-  const renderArtwork = (artwork: Artwork, artworkIndex: number) => (
-    <EditorialArtwork
-      artwork={artwork}
-      artworkIndex={artworkIndex}
-      eagerCount={mode === "grid" ? 2 : 1}
-      key={artwork.src}
-      onOpenArtwork={onOpenArtwork}
-    />
-  );
-
-  if (mode === "grid") {
-    return (
-      <div className="compact-gallery">
-        <div
-          className="compact-gallery__grid"
-          data-gallery-view="compact-grid"
-          ref={compactGridRef}
-        >
-          {artworks.map(renderArtwork)}
-        </div>
-      </div>
-    );
-  }
-
+  const block = compact ? "compact-gallery" : "editorial-gallery";
   return (
-    <div className="editorial-gallery">
-      <div className="editorial-gallery__grid" data-gallery-view="grid">
-        {artworks.map(renderArtwork)}
+    <div className={block}>
+      <div className={`${block}__grid`} ref={grid}>
+        {artworks.map((artwork, index) => (
+          <GridArtwork key={artwork.src} artwork={artwork} index={index} eager={compact ? 2 : 1} onOpen={onOpen} />
+        ))}
       </div>
     </div>
   );
 }
 
-export function GalleryExplorer({ artworks }: GalleryExplorerProps) {
-  const sections = useMemo(() => makeMainGallerySections(artworks), [artworks]);
-  const editorialArtworks = useMemo(
-    () => orderEditorialArtworks(artworks),
-    [artworks],
-  );
-  const galleryRef = useRef<HTMLElement>(null);
-  const experienceRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const touchOriginRef = useRef<{ x: number; y: number } | null>(null);
-  const focusedCloseRef = useRef<HTMLButtonElement>(null);
-  const focusedTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const focusedCloseTimerRef = useRef<number | null>(null);
+const KEY_STEPS: Record<string, (index: number) => number> = {
+  ArrowRight: (index) => index + 1,
+  PageDown: (index) => index + 1,
+  ArrowLeft: (index) => index - 1,
+  PageUp: (index) => index - 1,
+  Home: () => 0,
+  End: () => LAST_SECTION,
+};
+
+export function GalleryExplorer() {
+  const experience = useRef<HTMLDivElement>(null);
+  const gallery = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [isLaptop, setIsLaptop] = useState(false);
-  const [galleryView, setGalleryView] = useState<"gallery" | "grid">("gallery");
+  const [view, setView] = useState<"gallery" | "grid">("gallery");
   const [sectionIndex, setSectionIndex] = useState(0);
-  const [pixelsPerInch, setPixelsPerInch] = useState(4);
-  const [selectedSource, setSelectedSource] = useState<string | null>(null);
-  const [focusedArtwork, setFocusedArtwork] = useState<Artwork | null>(null);
-  const [isFocusClosing, setIsFocusClosing] = useState(false);
-  const galleryMode: GalleryMode =
-    isLaptop && galleryView === "gallery"
-      ? "scale"
-      : !isLaptop && galleryView === "grid" ? "grid" : "editorial";
-  const isScaleMode = galleryMode === "scale";
-  const isGridMode = galleryMode === "grid";
-  const isBodyScrollLocked = isScaleMode || focusedArtwork !== null;
-  const selectedArtwork = sections[sectionIndex]?.artworks.find(
-    (artwork) => artwork.src === selectedSource,
-  );
-  const wheelNavigation = useMemo(createWheelNavigation, [
-    isScaleMode,
-    focusedArtwork,
-  ]);
+  const [scale, setScale] = useState(4);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [focused, setFocused] = useState<Artwork | null>(null);
+  const [closing, setClosing] = useState(false);
 
-  const clearFocusedView = useCallback(() => {
-    if (focusedCloseTimerRef.current !== null) {
-      window.clearTimeout(focusedCloseTimerRef.current);
-      focusedCloseTimerRef.current = null;
-    }
-    setFocusedArtwork(null);
-    setIsFocusClosing(false);
-  }, []);
+  const mode: Mode = isLaptop ? (view === "gallery" ? "scale" : "editorial") : view === "grid" ? "grid" : "editorial";
+  const onWall = mode === "scale";
+  const section = SECTIONS[sectionIndex];
+  const selectedArtwork = section.works.find((artwork) => artwork.src === selected);
+  const toggleTo = view === "gallery" ? "grid" : "gallery";
 
-  const openFocusedArtwork = useCallback(
-    (artwork: Artwork, trigger: HTMLButtonElement) => {
-      focusedTriggerRef.current = trigger;
-      setFocusedArtwork(artwork);
-    },
-    [],
-  );
+  function goTo(next: number) {
+    const index = Math.min(LAST_SECTION, Math.max(0, next));
+    if (index === sectionIndex) return;
+    if (gallery.current?.contains(document.activeElement)) gallery.current.focus({ preventScroll: true });
+    setSectionIndex(index);
+    setSelected(null);
+  }
 
-  const closeFocusedArtwork = useCallback(() => {
-    if (focusedCloseTimerRef.current !== null) return;
-    const finish = () => {
-      setFocusedArtwork(null);
-      setIsFocusClosing(false);
-      focusedCloseTimerRef.current = null;
-    };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      finish();
-      return;
-    }
-    setIsFocusClosing(true);
-    focusedCloseTimerRef.current = window.setTimeout(finish, 140);
-  }, []);
+  const open: Open = (artwork, button) => {
+    trigger.current = button;
+    setFocused(artwork);
+  };
 
-  const goToSection = useCallback(
-    (next: number) => {
-      const bounded = Math.min(sections.length - 1, Math.max(0, next));
-      if (bounded === sectionIndex || bounded < 0) return;
-      if (galleryRef.current?.contains(document.activeElement)) {
-        galleryRef.current.focus({ preventScroll: true });
-      }
-      setSectionIndex(bounded);
-      setSelectedSource(null);
-    },
-    [sections.length, sectionIndex],
-  );
+  function close() {
+    if (closing) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) setFocused(null);
+    else setClosing(true);
+  }
 
   useEffect(() => {
-    if (!isBodyScrollLocked) return;
+    if (!closing) return;
+    const timer = setTimeout(() => {
+      setFocused(null);
+      setClosing(false);
+    }, 140);
+    return () => clearTimeout(timer);
+  }, [closing]);
 
-    const previousOverflow = document.body.style.overflow;
+  // Move focus into the focus view, and back to the artwork that opened it.
+  useEffect(() => {
+    const target = focused ? closeButton.current : trigger.current;
+    if (!target) return;
+    if (!focused) trigger.current = null;
+    const frame = requestAnimationFrame(() => target.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [focused]);
+
+  useEffect(() => {
+    if (!onWall && !focused) return;
+    const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [onWall, focused]);
 
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isBodyScrollLocked]);
-
-  useEffect(() => {
-    const focusTarget = focusedArtwork
-      ? focusedCloseRef.current
-      : focusedTriggerRef.current;
-    if (!focusTarget) return;
-
-    if (!focusedArtwork) focusedTriggerRef.current = null;
-    const frame = window.requestAnimationFrame(() => {
-      focusTarget.focus({ preventScroll: true });
-    });
-
-    return () => window.cancelAnimationFrame(frame);
-  }, [focusedArtwork]);
-
+  // Crossing the laptop breakpoint starts over on the first wall.
   useLayoutEffect(() => {
-    const media = window.matchMedia(LAPTOP_MEDIA_QUERY);
-    let focusFrame = 0;
-    setIsLaptop(media.matches);
-    const handleWidthChange = (event: MediaQueryListEvent) => {
-      setIsLaptop(event.matches);
-      setGalleryView("gallery");
-      setSectionIndex(0);
-      setSelectedSource(null);
-      focusedTriggerRef.current = null;
-      clearFocusedView();
-      window.cancelAnimationFrame(focusFrame);
-      focusFrame = window.requestAnimationFrame(() => {
-        galleryRef.current?.focus({ preventScroll: true });
-      });
-    };
-    media.addEventListener("change", handleWidthChange);
-    return () => {
-      media.removeEventListener("change", handleWidthChange);
-      window.cancelAnimationFrame(focusFrame);
-    };
-  }, [clearFocusedView]);
-
-  useLayoutEffect(() => {
-    if (!isScaleMode) return;
+    const media = matchMedia("(min-width: 900px)");
     let frame = 0;
-    const updateScale = () => {
-      setPixelsPerInch(
-        getPixelsPerInch(sections, window.innerWidth, window.innerHeight),
-      );
+    setIsLaptop(media.matches);
+    const change = (event: MediaQueryListEvent) => {
+      setIsLaptop(event.matches);
+      setView("gallery");
+      setSectionIndex(0);
+      setSelected(null);
+      trigger.current = null;
+      setFocused(null);
+      setClosing(false);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => gallery.current?.focus({ preventScroll: true }));
     };
-    const handleResize = () => {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(updateScale);
-    };
-    updateScale();
-    window.addEventListener("resize", handleResize);
+    media.addEventListener("change", change);
     return () => {
-      window.removeEventListener("resize", handleResize);
-      window.cancelAnimationFrame(frame);
+      media.removeEventListener("change", change);
+      cancelAnimationFrame(frame);
     };
-  }, [isScaleMode, sections]);
+  }, []);
 
-  const handleWheel = useEffectEvent((event: WheelEvent) => {
+  useLayoutEffect(() => {
+    if (!onWall) return;
+    let frame = 0;
+    const measure = () => setScale(pixelsPerInch(SECTIONS, innerWidth, innerHeight));
+    const resize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    measure();
+    addEventListener("resize", resize);
+    return () => {
+      removeEventListener("resize", resize);
+      cancelAnimationFrame(frame);
+    };
+  }, [onWall]);
+
+  const wheel = useEffectEvent((event: WheelEvent, step: ReturnType<typeof createWheelNavigation>) => {
     if (event.ctrlKey) return;
     event.preventDefault();
-    const step = wheelNavigation(event, window.innerHeight);
-    if (step !== 0) goToSection(sectionIndex + step);
+    const direction = step(event, innerHeight);
+    if (direction) goTo(sectionIndex + direction);
   });
 
   useEffect(() => {
-    if (!isScaleMode || focusedArtwork) return;
-    const gallery = experienceRef.current;
-    if (!gallery) return;
-    const listener = (event: WheelEvent) => handleWheel(event);
-    gallery.addEventListener("wheel", listener, { passive: false });
-    return () => gallery.removeEventListener("wheel", listener);
-  }, [isScaleMode, focusedArtwork]);
+    const element = experience.current;
+    if (!onWall || focused || !element) return;
+    const step = createWheelNavigation();
+    const listener = (event: WheelEvent) => wheel(event, step);
+    element.addEventListener("wheel", listener, { passive: false });
+    return () => element.removeEventListener("wheel", listener);
+  }, [onWall, focused]);
 
-  useEffect(() => () => {
-    if (focusedCloseTimerRef.current !== null) {
-      window.clearTimeout(focusedCloseTimerRef.current);
-    }
-  }, []);
-
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
-    if (!isScaleMode) return;
-
-    if (event.key === "Escape") {
-      event.preventDefault();
-      setGalleryView("grid");
-      toggleRef.current?.focus({ preventScroll: true });
-      return;
-    }
-
-    if (event.key === "ArrowRight" || event.key === "PageDown") {
-      event.preventDefault();
-      goToSection(sectionIndex + 1);
-      return;
-    }
-
-    if (event.key === "ArrowLeft" || event.key === "PageUp") {
-      event.preventDefault();
-      goToSection(sectionIndex - 1);
-      return;
-    }
-
-    if (event.key === "Home") {
-      event.preventDefault();
-      goToSection(0);
-      return;
-    }
-
-    if (event.key === "End") {
-      event.preventDefault();
-      goToSection(sections.length - 1);
-    }
-  };
-
-  const trackStyle = {
-    transform: `translateX(${-sectionIndex * 100}%)`,
-  } satisfies CSSProperties;
-  const galleryToggleLabel =
-    galleryView === "gallery" ? "grid" : "gallery";
+  const inches = (value: number) => value * scale;
 
   return (
-    <div
-      ref={experienceRef}
-      className="gallery-experience"
-      data-view={galleryView}
-      onClickCapture={() => setSelectedSource(null)}
-    >
+    <div ref={experience} className="gallery-experience" data-view={view} onClickCapture={() => setSelected(null)}>
       <SiteHeader
         currentPage="gallery"
-        isInert={focusedArtwork !== null}
+        isInert={focused !== null}
         galleryControl={
           <button
-            ref={toggleRef}
+            ref={toggle}
             className="gallery-mode-toggle"
             type="button"
             aria-controls="gallery"
-            aria-label={`Switch to ${galleryToggleLabel} view`}
+            aria-label={`Switch to ${toggleTo} view`}
             onClick={() => {
-              setGalleryView(galleryToggleLabel);
+              setView(toggleTo);
               setSectionIndex(0);
-              setSelectedSource(null);
-              if (galleryToggleLabel === "gallery" && isLaptop) {
-                galleryRef.current?.focus({ preventScroll: true });
-              }
+              setSelected(null);
+              if (toggleTo === "gallery" && isLaptop) gallery.current?.focus({ preventScroll: true });
             }}
           >
-            {galleryToggleLabel}
+            {toggleTo}
           </button>
         }
       />
 
       <main
         id="gallery"
-        ref={galleryRef}
-        className={`gallery${
-          isScaleMode
-            ? " gallery--scale"
-            : isGridMode
-              ? " gallery--grid"
-              : " gallery--editorial"
-        }`}
+        ref={gallery}
+        className={`gallery gallery--${mode}`}
         tabIndex={-1}
-        inert={focusedArtwork !== null}
-        aria-hidden={focusedArtwork ? true : undefined}
-        aria-label={
-          isScaleMode
-            ? "Artworks shown at relative scale"
-            : isGridMode
-              ? "Artworks shown in a compact grid"
-              : galleryView === "grid"
-                ? "Artwork grid"
-                : "Artwork gallery"
-        }
-        onKeyDown={handleKeyDown}
-        style={isScaleMode ? {
-          "--studio-stool-width": `${STUDIO_STOOL_WIDTH_INCHES * pixelsPerInch}px`,
-        } as CSSProperties : undefined}
+        inert={focused !== null}
+        aria-hidden={focused ? true : undefined}
+        aria-label={{
+          scale: "Artworks shown at relative scale",
+          grid: "Artworks shown in a compact grid",
+          editorial: view === "grid" ? "Artwork grid" : "Artwork gallery",
+        }[mode]}
+        style={onWall ? { "--studio-stool-width": `${inches(STOOL_INCHES.width)}px` } as CSSProperties : undefined}
+        onKeyDown={(event) => {
+          if (!onWall) return;
+          if (event.key === "Escape") {
+            event.preventDefault();
+            setView("grid");
+            toggle.current?.focus({ preventScroll: true });
+            return;
+          }
+          const step = KEY_STEPS[event.key];
+          if (!step) return;
+          event.preventDefault();
+          goTo(step(sectionIndex));
+        }}
         onTouchStart={(event) => {
           const touch = event.touches[0];
-          if (isScaleMode && touch) {
-            touchOriginRef.current = { x: touch.clientX, y: touch.clientY };
-          }
+          if (onWall && touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
         }}
         onTouchEnd={(event) => {
           const touch = event.changedTouches[0];
-          const origin = touchOriginRef.current;
-          touchOriginRef.current = null;
-          if (!isScaleMode || !origin || !touch) return;
-          const dx = touch.clientX - origin.x;
-          const dy = touch.clientY - origin.y;
-          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-            goToSection(sectionIndex + (dx < 0 ? 1 : -1));
-          }
+          const start = touchStart.current;
+          touchStart.current = null;
+          if (!onWall || !start || !touch) return;
+          const dx = touch.clientX - start.x;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(touch.clientY - start.y)) goTo(sectionIndex + (dx < 0 ? 1 : -1));
         }}
       >
-        {isScaleMode && <GalleryArchitecture />}
+        {onWall ? (
+          <>
+            <div className="gallery-architecture" aria-hidden="true">
+              <div className="gallery-architecture__wall" />
+              <div className="gallery-architecture__light" />
+            </div>
 
-        {isScaleMode ? (
-          <div className="scale-gallery-track" style={trackStyle}>
-            {sections.map((section, index) => (
-              <section
-                className={`scale-gallery-room${section.isSalon ? " scale-gallery-room--salon" : ""}`}
-                id={`gallery-section-${section.id}`}
-                key={section.id}
-                aria-label={`${section.title}, section ${index + 1} of ${sections.length}`}
-                aria-hidden={index !== sectionIndex}
-                inert={index !== sectionIndex}
-              >
-                <div
-                  className="scale-gallery-wall"
-                  style={{
-                    gap: (section.isSalon ? 5.5 : ARTWORK_GAP_INCHES) * pixelsPerInch,
-                  }}
+            <div className="scale-gallery-track" style={{ transform: `translateX(${-sectionIndex * 100}%)` }}>
+              {SECTIONS.map((wall, index) => (
+                <section
+                  className={`scale-gallery-room${wall.salon ? " scale-gallery-room--salon" : ""}`}
+                  id={`gallery-section-${wall.id}`}
+                  key={wall.id}
+                  aria-label={`${wall.title}, section ${index + 1} of ${SECTIONS.length}`}
+                  aria-hidden={index !== sectionIndex}
+                  inert={index !== sectionIndex}
                 >
-                  {section.artworks.map((artwork) => (
-                    <figure
-                      className={`scale-artwork${
-                        selectedSource === artwork.src ? " scale-artwork--selected" : ""
-                      }`}
-                      key={artwork.src}
-                    >
-                      <button
-                        type="button"
-                        aria-haspopup="dialog"
-                        aria-label={`Focus ${artworkLabel(artwork)}`}
-                        style={{
-                          width: artworkDisplaySize(artwork).width * pixelsPerInch,
-                          height: artworkDisplaySize(artwork).height * pixelsPerInch,
-                        }}
-                        onFocus={() => warmArtwork(artwork)}
-                        onPointerEnter={() => {
-                          warmArtwork(artwork);
-                          if (selectedSource && selectedSource !== artwork.src) {
-                            setSelectedSource(null);
-                          }
-                        }}
-                        onClick={(event) =>
-                          openFocusedArtwork(
-                            artwork,
-                            event.currentTarget,
-                          )
-                        }
+                  <div className="scale-gallery-wall" style={{ gap: inches(wall.salon ? SALON_GAP_INCHES : GAP_INCHES) }}>
+                    {wall.works.map((artwork) => (
+                      <figure
+                        className={`scale-artwork${selected === artwork.src ? " scale-artwork--selected" : ""}`}
+                        key={artwork.src}
                       >
-                        <img
-                          src={scalePreviewSource(artwork)}
-                          alt=""
-                          loading={
-                            Math.abs(index - sectionIndex) <= 1 ? "eager" : "lazy"
-                          }
-                          fetchPriority={index === sectionIndex ? "high" : "low"}
-                          decoding="async"
-                        />
-                      </button>
-                      <figcaption
-                        className="scale-artwork-title"
-                        aria-hidden="true"
-                      >
-                        <span className="scale-artwork-title__name">
-                          {artwork.title}
-                        </span>
-                        <span className="scale-artwork-title__details">
-                          {[
-                            artwork.medium,
-                            artwork.width !== null && artwork.height !== null
-                              ? `${artwork.width} × ${artwork.height} in`
-                              : null,
-                            artwork.year,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </figcaption>
-                    </figure>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        ) : (
-          <EditorialGallery
-            mode={isGridMode ? "grid" : "editorial"}
-            artworks={galleryView === "grid" ? editorialArtworks : editorialArtworks.filter((work) => work.placement !== "grid")}
-            onOpenArtwork={openFocusedArtwork}
-          />
-        )}
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          aria-label={`Focus ${label(artwork)}`}
+                          style={{ width: inches(wallSize(artwork).width), height: inches(wallSize(artwork).height) }}
+                          onFocus={() => warm(artwork)}
+                          onPointerEnter={() => {
+                            warm(artwork);
+                            if (selected && selected !== artwork.src) setSelected(null);
+                          }}
+                          onClick={(event) => open(artwork, event.currentTarget)}
+                        >
+                          <img
+                            src={artwork.scale}
+                            alt=""
+                            loading={Math.abs(index - sectionIndex) <= 1 ? "eager" : "lazy"}
+                            fetchPriority={index === sectionIndex ? "high" : "low"}
+                            decoding="async"
+                          />
+                        </button>
+                        <figcaption className="scale-artwork-title" aria-hidden="true">
+                          <span className="scale-artwork-title__name">{artwork.title}</span>
+                          <span className="scale-artwork-title__details">{artworkDetails(artwork, false)}</span>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
 
-        {isScaleMode && <ScaleReference pixelsPerInch={pixelsPerInch} />}
+            <figure
+              className="scale-gallery-reference"
+              style={{ width: inches(STOOL_INCHES.width), height: inches(STOOL_INCHES.height) }}
+              role="img"
+              aria-label="Studio stool"
+            >
+              <img
+                src="/gallery/studio-stool-1x.webp"
+                srcSet="/gallery/studio-stool-1x.webp 1x, /gallery/studio-stool-2x.webp 2x"
+                width="128"
+                height="216"
+                alt=""
+                decoding="async"
+                draggable="false"
+              />
+            </figure>
+          </>
+        ) : (
+          <Grid artworks={view === "grid" ? GRID_WORKS : WALL_WORKS} compact={mode === "grid"} onOpen={open} />
+        )}
       </main>
 
-      {isScaleMode && (
-        <div
-          inert={focusedArtwork !== null}
-          aria-hidden={focusedArtwork ? true : undefined}
-        >
+      {onWall && (
+        <div inert={focused !== null} aria-hidden={focused ? true : undefined}>
           <GalleryNavigator
-            sections={sections}
+            sections={SECTIONS}
             sectionIndex={sectionIndex}
-            selectedSource={selectedSource}
-            getPreviewSource={scalePreviewSource}
-            imageSizes={EDITORIAL_IMAGE_SIZES}
-            onSelect={(artwork, nextSectionIndex) => {
-              goToSection(nextSectionIndex);
-              setSelectedSource(artwork.src);
+            selectedSource={selected}
+            onSelect={(artwork, index) => {
+              goTo(index);
+              setSelected(artwork.src);
             }}
           />
         </div>
       )}
 
-      {focusedArtwork && (
+      {focused && (
         <section
-          className={`focused-artwork-overlay${
-            isFocusClosing ? " focused-artwork-overlay--closing" : ""
-          }`}
+          className={`focused-artwork-overlay${closing ? " focused-artwork-overlay--closing" : ""}`}
           role="dialog"
           aria-modal="true"
-          aria-label={`${focusedArtwork.title} focused view`}
-          onPointerDown={(event) => {
-            if (event.target === event.currentTarget) closeFocusedArtwork();
-          }}
+          aria-label={`${focused.title} focused view`}
+          onPointerDown={(event) => event.target === event.currentTarget && close()}
           onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              closeFocusedArtwork();
-            } else if (event.key === "Tab") {
-              event.preventDefault();
-              focusedCloseRef.current?.focus();
-            }
+            if (event.key !== "Escape" && event.key !== "Tab") return;
+            event.preventDefault();
+            if (event.key === "Escape") close();
+            else closeButton.current?.focus();
           }}
         >
           <button
-            ref={focusedCloseRef}
+            ref={closeButton}
             className="focused-artwork-close"
             type="button"
             aria-label="Close focused artwork"
-            disabled={isFocusClosing}
-            onClick={closeFocusedArtwork}
+            disabled={closing}
+            onClick={close}
           >
             close
           </button>
-
           <figure className="focused-artwork">
             <img
               className="focused-artwork-image"
-              src={focusedArtwork.src}
-              width={EDITORIAL_IMAGE_SIZES[focusedArtwork.src].width}
-              height={EDITORIAL_IMAGE_SIZES[focusedArtwork.src].height}
-              alt={`${focusedArtwork.title} by Hannah Gao`}
+              src={focused.src}
+              {...focused.pixels}
+              alt={`${focused.title} by Hannah Gao`}
               fetchPriority="high"
             />
-            <ArtworkCaption artwork={focusedArtwork} />
+            <ArtworkCaption artwork={focused} />
           </figure>
         </section>
       )}
 
       <p className="visually-hidden" aria-live="polite">
-        {focusedArtwork
-          ? `${focusedArtwork.title} focused. Press Escape to close.`
-          : isScaleMode
-            ? selectedArtwork
-              ? `${selectedArtwork.title}. ${sections[sectionIndex]?.title}, section ${sectionIndex + 1} of ${sections.length}.`
-              : `${sections[sectionIndex]?.title}, section ${sectionIndex + 1} of ${sections.length}.`
-            : isGridMode || galleryView === "grid"
-              ? "Artwork grid opened."
-              : "Gallery opened."}
+        {focused
+          ? `${focused.title} focused. Press Escape to close.`
+          : onWall
+            ? `${selectedArtwork ? `${selectedArtwork.title}. ` : ""}${section.title}, section ${sectionIndex + 1} of ${SECTIONS.length}.`
+            : view === "grid" ? "Artwork grid opened." : "Gallery opened."}
       </p>
     </div>
   );

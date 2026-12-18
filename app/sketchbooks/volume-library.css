@@ -4,7 +4,6 @@
   color: #202020;
   background: #fff;
 }
-.library-page .site-header { position: static; }
 .library-page[data-reading="true"] { touch-action: pan-x pinch-zoom; }
 html:has(.library-page[data-reading="true"]) { overscroll-behavior-y: contain; }
 .volume-library {

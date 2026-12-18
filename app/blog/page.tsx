@@ -1,9 +1,13 @@
 import { SiteHeader } from "../site-header";
+import { formatDate } from "./essay";
 
 export const metadata = {
   title: "hannah gao ✶ | blog",
   description: "Essays by Hannah Gao.",
 };
+
+// New Frontiers is published but deliberately left off the index.
+const posts = [{ slug: "thalassophilia", title: "thalassophilia", date: "2025-12-18" }];
 
 export default function BlogPage() {
   return (
@@ -13,10 +17,12 @@ export default function BlogPage() {
         <section className="blog-content" aria-label="Blog posts">
           <h1 className="visually-hidden">Blog</h1>
           <ul className="blog-index-list" role="list">
-            <li>
-              <a href="/blog/thalassophilia">thalassophilia</a>
-              <time dateTime="2025-12-18">12.18.2025</time>
-            </li>
+            {posts.map((post) => (
+              <li key={post.slug}>
+                <a href={`/blog/${post.slug}`}>{post.title}</a>
+                <time dateTime={post.date}>{formatDate(post.date)}</time>
+              </li>
+            ))}
           </ul>
         </section>
       </main>

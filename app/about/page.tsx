@@ -1,5 +1,5 @@
 import { ArtworkCaption } from "../artwork-caption";
-import { artworks } from "../artworks";
+import { ABOUT_PHOTO } from "../artworks";
 import { SiteHeader } from "../site-header";
 
 export const metadata = {
@@ -7,31 +7,16 @@ export const metadata = {
   description: "About Hannah Gao.",
 };
 
-const homeStudio = artworks.find((artwork) => artwork.placement === "about");
-
 export default function AboutPage() {
   return (
     <>
       <SiteHeader currentPage="about" />
       <main className="about-page">
         <div className="about-content">
-          {homeStudio && (
-            <figure className="about-hero">
-              <img
-                src={homeStudio.src}
-                alt={homeStudio.title}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                style={
-                  homeStudio.displayScale
-                    ? { width: `${homeStudio.displayScale * 100}%` }
-                    : undefined
-                }
-              />
-              <ArtworkCaption artwork={homeStudio} />
-            </figure>
-          )}
+          <figure className="about-hero">
+            <img src={ABOUT_PHOTO.src} alt={ABOUT_PHOTO.title} loading="eager" fetchPriority="high" decoding="async" />
+            <ArtworkCaption artwork={ABOUT_PHOTO} />
+          </figure>
           <section className="about-copy" aria-label="About Hannah Gao">
             <div className="about-section">
               <p>hi! i'm hannah gao</p>

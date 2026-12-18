@@ -1,93 +1,55 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { Artwork } from "./artworks";
-import type { GallerySection } from "./gallery-sections";
+import type { Artwork, Section } from "./artworks";
 
 const PREVIEW_HALF_WIDTH = 76;
-const PREVIEW_VIEWPORT_GUTTER = 16;
+const VIEWPORT_GUTTER = 16;
 
-type GalleryNavigatorProps = {
-  sections: GallerySection[];
+type Props = {
+  sections: Section[];
   sectionIndex: number;
   selectedSource: string | null;
-  getPreviewSource: (artwork: Artwork) => string;
-  imageSizes: Record<string, { width: number; height: number }>;
   onSelect: (artwork: Artwork, sectionIndex: number) => void;
 };
 
-export function GalleryNavigator({
-  sections,
-  sectionIndex,
-  selectedSource,
-  getPreviewSource,
-  imageSizes,
-  onSelect,
-}: GalleryNavigatorProps) {
-  const navigatorRef = useRef<HTMLElement>(null);
-  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [preview, setPreview] = useState<{
-    artwork: Artwork;
-    x: number;
-  } | null>(null);
-  const artworkCount = sections.reduce(
-    (count, section) => count + section.artworks.length,
-    0,
-  );
-  const currentSource = selectedSource ?? sections[sectionIndex]?.artworks[0]?.src;
+/** One bar per artwork, grouped by wall. Hover or arrow through them to preview; select to go there. */
+export function GalleryNavigator({ sections, sectionIndex, selectedSource, onSelect }: Props) {
+  const nav = useRef<HTMLElement>(null);
+  const bars = useRef<(HTMLButtonElement | null)[]>([]);
+  const [preview, setPreview] = useState<{ artwork: Artwork; x: number } | null>(null);
+  const count = sections.reduce((sum, section) => sum + section.works.length, 0);
+  const current = selectedSource ?? sections[sectionIndex]?.works[0]?.src;
 
-  useEffect(() => {
-    setPreview(null);
-  }, [sectionIndex]);
+  useEffect(() => setPreview(null), [sectionIndex]);
 
-  const clearPreview = () => {
-    setPreview(null);
-  };
-
-  const showPreview = (
-    artwork: Artwork,
-    button: HTMLButtonElement,
-  ) => {
-    const bounds = navigatorRef.current?.getBoundingClientRect();
+  function show(artwork: Artwork, bar: HTMLButtonElement) {
+    const bounds = nav.current?.getBoundingClientRect();
     if (!bounds) return;
-    const bar = button.getBoundingClientRect();
-    const edge = PREVIEW_HALF_WIDTH + PREVIEW_VIEWPORT_GUTTER;
-    const x = Math.max(
-      edge,
-      Math.min(window.innerWidth - edge, bar.left + bar.width / 2),
-    ) - bounds.left;
-    setPreview({ artwork, x });
-  };
+    const { left, width } = bar.getBoundingClientRect();
+    const edge = PREVIEW_HALF_WIDTH + VIEWPORT_GUTTER;
+    setPreview({ artwork, x: Math.max(edge, Math.min(innerWidth - edge, left + width / 2)) - bounds.left });
+  }
 
-  let artworkIndex = 0;
-
+  let index = 0;
   return (
     <nav
-      ref={navigatorRef}
+      ref={nav}
       className={`gallery-navigator${preview ? " gallery-navigator--previewing" : ""}`}
       aria-label="Gallery artwork navigation"
-      onPointerLeave={clearPreview}
+      onPointerLeave={() => setPreview(null)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) clearPreview();
+        if (!event.currentTarget.contains(event.relatedTarget)) setPreview(null);
       }}
     >
       <div
         className="gallery-navigator__preview"
         aria-hidden="true"
-        style={{
-          "--preview-x": `${preview?.x ?? PREVIEW_HALF_WIDTH}px`,
-        } as CSSProperties}
+        style={{ "--preview-x": `${preview?.x ?? PREVIEW_HALF_WIDTH}px` } as CSSProperties}
       >
         {preview && (
           <>
-            <img
-              src={getPreviewSource(preview.artwork)}
-              width={imageSizes[preview.artwork.src]?.width}
-              height={imageSizes[preview.artwork.src]?.height}
-              alt=""
-              decoding="async"
-              draggable="false"
-            />
+            <img src={preview.artwork.scale} {...preview.artwork.pixels} alt="" decoding="async" draggable="false" />
             <span className="gallery-navigator__preview-title">{preview.artwork.title}</span>
             <span className="gallery-navigator__preview-year">{preview.artwork.year}</span>
           </>
@@ -95,74 +57,50 @@ export function GalleryNavigator({
       </div>
 
       <div className="gallery-navigator__rail">
-        {sections.map((section, index) => (
+        {sections.map((section, sectionNumber) => (
           <div
-            className={`gallery-navigator__group${index === sectionIndex ? " gallery-navigator__group--current" : ""}`}
+            className={`gallery-navigator__group${sectionNumber === sectionIndex ? " gallery-navigator__group--current" : ""}`}
             role="group"
             aria-label={section.title}
-            aria-current={index === sectionIndex ? "step" : undefined}
+            aria-current={sectionNumber === sectionIndex ? "step" : undefined}
             key={section.id}
           >
-            {section.artworks.map((artwork) => {
-              const buttonIndex = artworkIndex++;
-              const isSelected = artwork.src === currentSource;
-              const isPreviewed = preview?.artwork.src === artwork.src;
+            {section.works.map((artwork) => {
+              const barIndex = index++;
+              const previewed = preview?.artwork.src === artwork.src;
               return (
                 <button
-                  ref={(element) => {
-                    buttonRefs.current[buttonIndex] = element;
-                  }}
-                  className={`gallery-navigator__bar${
-                    isPreviewed ? " gallery-navigator__bar--previewed" : ""
-                  }`}
+                  ref={(element) => { bars.current[barIndex] = element; }}
+                  className={`gallery-navigator__bar${previewed ? " gallery-navigator__bar--previewed" : ""}`}
                   key={artwork.src}
                   type="button"
                   aria-label={`View ${artwork.title} in ${section.title}`}
-                  aria-current={isSelected ? "true" : undefined}
+                  aria-current={artwork.src === current ? "true" : undefined}
                   aria-controls={`gallery-section-${section.id}`}
-                  tabIndex={isPreviewed || (!preview && isSelected) ? 0 : -1}
-                  onPointerEnter={(event) => {
-                    showPreview(artwork, event.currentTarget);
-                  }}
+                  tabIndex={previewed || (!preview && artwork.src === current) ? 0 : -1}
+                  onPointerEnter={(event) => show(artwork, event.currentTarget)}
                   onFocus={(event) => {
-                    if (event.currentTarget.matches(":focus-visible")) {
-                      showPreview(artwork, event.currentTarget);
-                    }
+                    if (event.currentTarget.matches(":focus-visible")) show(artwork, event.currentTarget);
                   }}
                   onKeyDown={(event) => {
-                    let next: number | null = null;
-                    if (event.key === "ArrowRight") next = buttonIndex + 1;
-                    if (event.key === "ArrowLeft") next = buttonIndex - 1;
-                    if (event.key === "Home") next = 0;
-                    if (event.key === "End") next = artworkCount - 1;
-                    if (event.key === "Escape") clearPreview();
-                    if (next !== null) {
-                      event.preventDefault();
-                      const bounded = Math.max(0, Math.min(artworkCount - 1, next));
-                      buttonRefs.current[bounded]?.focus();
-                    }
+                    if (event.key === "Escape") setPreview(null);
+                    const next = { ArrowRight: barIndex + 1, ArrowLeft: barIndex - 1, Home: 0, End: count - 1 }[event.key];
+                    if (next === undefined) return;
+                    event.preventDefault();
+                    bars.current[Math.max(0, Math.min(count - 1, next))]?.focus();
                   }}
                   onClick={() => {
-                    onSelect(artwork, index);
-                    clearPreview();
+                    onSelect(artwork, sectionNumber);
+                    setPreview(null);
                   }}
                 >
-                  <svg
-                    className="gallery-navigator__tick"
-                    viewBox="0 0 2 56"
-                    width="2"
-                    height="56"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
+                  <svg className="gallery-navigator__tick" viewBox="0 0 2 56" width="2" height="56" aria-hidden="true" focusable="false">
                     <path d="M1 55.5V.5" pathLength="56" />
                   </svg>
                 </button>
               );
             })}
-            <span className="gallery-navigator__section-title" aria-hidden="true">
-              {section.title}
-            </span>
+            <span className="gallery-navigator__section-title" aria-hidden="true">{section.title}</span>
           </div>
         ))}
       </div>
