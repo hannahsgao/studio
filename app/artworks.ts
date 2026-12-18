@@ -62,7 +62,7 @@ export const SECTIONS: Section[] = [
     work("inside-out", "Inside Out", "2022", "Graphite on Paper", [10, 10], [2000, 1977], "grid/inside-out-640"),
     work("wash", "Wash", "2022", "Oil on Canvas", [12, 12], [1984, 2000], "grid/wash-640"),
     work("oasis", "Oasis", "2021", "Oil on Canvas", [36, 48], [1500, 2000], "grid/oasis-640"),
-    work("mirror:rorrim", "mirror:rorrim", "2022", "Graphite on Paper", [10, 10], [2000, 1933], "grid/mirror:rorrim-640"),
+    work("mirror-rorrim", "mirror:rorrim", "2022", "Graphite on Paper", [10, 10], [2000, 1933], "grid/mirror-rorrim-640"),
     work("reflection", "Reflection", "2021", "Oil on Linen Paper", [10, 10], [1996, 2000], "grid/reflection-640"),
   ] },
   // A salon hang: four columns, two rows.

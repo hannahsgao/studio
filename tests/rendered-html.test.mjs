@@ -101,7 +101,11 @@ test("every image the site references exists", () => {
   const files = [...WALL_WORKS, ...GRID_ONLY].flatMap((work) => [work.src, work.preview, work.scale]);
   files.push(ABOUT_PHOTO.src, "/gallery/studio-stool-1x.webp", "/gallery/studio-stool-2x.webp",
     "/gallery/plaster-grain.webp", "/gallery/windowlight.svg", "/blog/thalassophilia.webp", "/signature.svg");
-  for (const src of files) assert.ok(publicFile(src), `${src} is missing`);
+  for (const src of files) {
+    assert.ok(publicFile(src), `${src} is missing`);
+    // Cloudflare redirects paths with ":" or "@" to an escaped copy, which browsers fail to load.
+    assert.match(src, /^[\w./-]+$/, `${src} needs a plain file name`);
+  }
 });
 
 test("physical-scale walls fit laptop viewports beside the stool", () => {
