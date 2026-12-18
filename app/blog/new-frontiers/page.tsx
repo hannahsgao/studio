@@ -1,7 +1,7 @@
 import { Essay } from "../essay";
 
 export const metadata = {
-  title: "new frontiers — hannah gao ✶",
+  title: "hannah gao ✶ | new frontiers",
   description: "New Frontiers, an essay by Hannah Gao.",
 };
 

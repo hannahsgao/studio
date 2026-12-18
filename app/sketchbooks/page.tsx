@@ -3,7 +3,7 @@ import { libraryBookmark } from "./book";
 import "./volume-library.css";
 
 export const metadata = {
-  title: "sketchbooks — hannah gao ✶",
+  title: "hannah gao ✶ | sketchbooks",
   robots: { index: false, follow: false },
 };
 

@@ -1,7 +1,7 @@
 import { Essay } from "../essay";
 
 export const metadata = {
-  title: "thalassophilia — hannah gao ✶",
+  title: "hannah gao ✶ | thalassophilia",
   description:
     "On escaping the cornfields, my freshman year at Stanford, and the liminality of 19.",
 };

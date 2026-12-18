@@ -175,7 +175,7 @@ test("wheel navigation normalizes line and page scrolling and allows reversals",
 
 test("the blog lists thalassophilia but not the unlisted essay", async () => {
   const html = await page("/blog");
-  assert.match(html, /<title>writing — hannah gao ✶<\/title>/);
+  assert.match(html, /<title>hannah gao ✶ \| blog<\/title>/);
   assert.match(html, /<h1 class="visually-hidden">Blog<\/h1>/);
   assert.match(html, /<a href="\/blog\/thalassophilia">thalassophilia<\/a><time dateTime="2025-12-18">12\.18\.2025<\/time>/);
   assert.doesNotMatch(html, /new-frontiers|new frontiers/);
@@ -184,10 +184,10 @@ test("the blog lists thalassophilia but not the unlisted essay", async () => {
 
 test("the essays render in full", async () => {
   const essays = {
-    "/blog/thalassophilia": [/<title>thalassophilia — hannah gao ✶<\/title>/, /on escaping the cornfields/,
+    "/blog/thalassophilia": [/<title>hannah gao ✶ \| thalassophilia<\/title>/, /on escaping the cornfields/,
       /dateTime="2025-12-18">12\.18\.2025<\/time>/, /src="\/blog\/thalassophilia\.webp"/,
       /Lately I’ve been restless as ever\./, /I will choose again and again to dive\./],
-    "/blog/new-frontiers": [/<title>new frontiers — hannah gao ✶<\/title>/, /my notes-app musings on the next few years/,
+    "/blog/new-frontiers": [/<title>hannah gao ✶ \| new frontiers<\/title>/, /my notes-app musings on the next few years/,
       /dateTime="2026-06-23">06\.23\.2026<\/time>/, /Many undercurrents and overcurrents have pushed AI/,
       /<p>How do we earn back trust\?<\/p>/, /America needs a new[\s\S]*frontier\./],
   };

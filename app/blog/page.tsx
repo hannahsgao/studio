@@ -2,7 +2,7 @@ import { SiteHeader } from "../site-header";
 import { formatDate } from "./essay";
 
 export const metadata = {
-  title: "writing — hannah gao ✶",
+  title: "hannah gao ✶ | blog",
   description: "Essays by Hannah Gao.",
 };
 
