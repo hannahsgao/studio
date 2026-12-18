@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 type SiteHeaderProps = {
   currentPage: "gallery" | "about" | "blog" | "sketchbooks";
@@ -7,8 +7,10 @@ type SiteHeaderProps = {
 };
 
 const pages = [
-  { id: "gallery", href: "/", label: "gallery" },
-  { id: "about", href: "/about", label: "about" },
+  { id: "about", href: "/", label: "about" },
+  { id: "gallery", href: "/gallery", label: "gallery" },
+  { id: "sketchbooks", href: "/sketchbooks", label: "sketchbooks" },
+  { id: "blog", href: "/blog", label: "writing" },
 ] as const;
 
 export function SiteHeader({
@@ -21,6 +23,9 @@ export function SiteHeader({
       className={`site-header site-header--${currentPage}`}
       inert={isInert}
     >
+      {currentPage !== "gallery" && (
+        <div className="site-window-light" aria-hidden="true" />
+      )}
       <a className="signature-slot" href="/" aria-label="Hannah Gao — home">
         <img
           src="/signature.svg?v=0d05a844"
@@ -31,27 +36,20 @@ export function SiteHeader({
         />
       </a>
       <nav className="site-navigation" aria-label="Main navigation">
-        {pages.map((page) => {
-          if (
-            page.id === "gallery" &&
-            currentPage === "gallery" &&
-            galleryControl
-          ) {
-            return <Fragment key={page.id}>{galleryControl}</Fragment>;
-          }
-
-          return (
-            <a
-              aria-current={page.id === currentPage ? "page" : undefined}
-              className="route-link"
-              href={page.href}
-              key={page.id}
-            >
-              {page.label}
-            </a>
-          );
-        })}
+        {pages.map((page) => (
+          <a
+            aria-current={page.id === currentPage ? "page" : undefined}
+            className="route-link"
+            href={page.href}
+            key={page.id}
+          >
+            {page.label}
+          </a>
+        ))}
       </nav>
+      {galleryControl && (
+        <div className="site-view-control">{galleryControl}</div>
+      )}
     </header>
   );
 }

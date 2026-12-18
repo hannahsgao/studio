@@ -52,36 +52,34 @@ function assertRouteNavigation(html, currentPage) {
       label: match[2],
     }));
 
-  const expectedLinks = [
-    {
-      current: currentPage === "about" ? "page" : undefined,
-      href: "/about",
-      label: "about",
-    },
+  const pages = [
+    ["about", "/", "about"],
+    ["gallery", "/gallery", "gallery"],
+    ["sketchbooks", "/sketchbooks", "sketchbooks"],
+    ["blog", "/blog", "writing"],
   ];
+  assert.deepEqual(
+    routeLinks,
+    pages.map(([id, href, label]) => ({
+      current: id === currentPage ? "page" : undefined,
+      href,
+      label,
+    })),
+  );
+  assert.equal(navigation[1].match(/<(?:a|button)\b/g)?.length, pages.length);
 
+  const toggle = html.match(
+    /<div class="site-view-control"><button[^>]*class="gallery-mode-toggle"[^>]*>grid<\/button><\/div>/,
+  );
   if (currentPage === "gallery") {
-    assert.deepEqual(routeLinks, expectedLinks);
-    assert.equal(navigation[1].match(/<(?:a|button)\b/g)?.length, 2);
-    assert.match(
-      navigation[1],
-      /<button[^>]*class="gallery-mode-toggle"[^>]*>grid<\/button>/,
-    );
-    return;
+    assert.ok(toggle, "the gallery keeps its grid switch beside the sidebar");
+  } else {
+    assert.equal(toggle, null);
   }
-
-  assert.deepEqual(routeLinks, [
-    {
-      current: undefined,
-      href: "/",
-      label: "gallery",
-    },
-    ...expectedLinks,
-  ]);
 }
 
 test("server-renders the artwork", async () => {
-  const response = await render();
+  const response = await render("/gallery");
   assert.equal(response.status, 200);
 
   const html = await response.text();
@@ -342,6 +340,18 @@ test("wheel navigation normalizes line and page scrolling and allows direction r
   assert.equal(navigate({ timeStamp: 600, deltaX: 18, deltaY: 0, deltaMode: 0 }, 720), 0);
   assert.equal(navigate({ timeStamp: 620, deltaX: -10, deltaY: 0, deltaMode: 0 }, 720), 0);
   assert.equal(navigate({ timeStamp: 640, deltaX: -14, deltaY: 0, deltaMode: 0 }, 720), -1);
+});
+
+test("the front door is the about page", async () => {
+  const response = await render("/");
+  assert.equal(response.status, 200);
+
+  const html = await response.text();
+  assert.match(html, /<title>hannah gao ✶<\/title>/);
+  assert.match(html, /class="site-header site-header--about"/);
+  assert.match(html, /aria-label="About Hannah Gao"/);
+  assert.doesNotMatch(html, /class="gallery gallery--/);
+  assertRouteNavigation(html, "about");
 });
 
 test("server-renders the about page", async () => {

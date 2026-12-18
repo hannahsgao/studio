@@ -245,7 +245,7 @@ export function Exhibition({ sections }: { sections: GallerySection[] }) {
       }
     }}>
       <a className="exhibit-skip" href="#exhibition-scroll">Skip to paintings</a>
-      <SiteHeader currentPage="gallery" galleryControl={<a className="route-link" href="/">gallery</a>} />
+      <SiteHeader currentPage="gallery" galleryControl={<a className="route-link" href="/gallery">gallery</a>} />
       <main
         className="exhibition-scroll"
         id="exhibition-scroll"

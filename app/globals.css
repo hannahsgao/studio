@@ -108,8 +108,13 @@ body {
   cursor: pointer;
 }
 
-.site-navigation .route-link:is(:hover, [aria-current="page"]),
-.site-navigation .gallery-mode-toggle:hover {
+.site-navigation .route-link[aria-current="page"]::before {
+  content: "> ";
+  white-space: pre;
+}
+
+.site-navigation .route-link:hover,
+.site-view-control :is(.route-link, .gallery-mode-toggle):is(:hover, [aria-current="page"]) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
@@ -1102,4 +1107,232 @@ body {
     gap: 24px;
   }
 
+}
+
+/* ----------------------------------------------------------------------
+   Sidebar navigation: about is the front door, the gallery lights up.
+   Phones: the words sit in one row under the signature.
+   Laptops: the words stack under the signature and stay put between pages.
+   The gallery's grid/gallery switch keeps its old spot at the top right.
+   ---------------------------------------------------------------------- */
+
+:root {
+  --sidebar-width: clamp(176px, 15vw, 216px);
+  --nav-row-height: 44px;
+}
+
+.site-header {
+  flex-wrap: wrap;
+  view-transition-name: site-header;
+}
+
+.site-view-control {
+  display: flex;
+  align-items: center;
+  height: var(--header-content-height);
+  margin-left: auto;
+}
+
+.site-window-light {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .site-navigation {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .site-navigation .route-link {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: var(--nav-row-height);
+    text-align: left;
+  }
+
+  .gallery-experience[data-view="gallery"] > .gallery--editorial {
+    padding-top: calc(
+      var(--header-content-height) + 2 * var(--header-block-padding) +
+        var(--nav-row-height)
+    );
+  }
+}
+
+@media (min-width: 900px) {
+  .site-header,
+  :where(.gallery-experience[data-view="gallery"]) > .site-header,
+  .library-page > .site-header.site-header--sketchbooks {
+    position: absolute;
+    z-index: 10;
+    inset: 0 0 auto;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto;
+    grid-template-rows: var(--header-content-height) auto;
+    align-items: start;
+    row-gap: clamp(28px, 4svh, 44px);
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .site-header :is(a, button) {
+    pointer-events: auto;
+  }
+
+  .signature-slot {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .site-navigation {
+    grid-column: 1;
+    grid-row: 2;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .site-navigation .route-link {
+    min-width: 0;
+    padding: 5px 0;
+    text-align: left;
+  }
+
+  /* Every word keeps the space for ">" so nothing shifts between pages. */
+  .site-navigation .route-link::before {
+    display: inline-block;
+    width: 1.15em;
+    content: "";
+  }
+
+  .site-navigation .route-link[aria-current="page"]::before {
+    content: ">";
+  }
+
+  .site-view-control {
+    grid-column: 3;
+    grid-row: 1;
+    margin-left: 0;
+  }
+
+  /* Pages with words leave room for the sidebar. */
+  .about-page,
+  .blog-page {
+    padding-top: calc(
+      var(--header-content-height) + 2 * var(--header-block-padding)
+    );
+    padding-left: calc(var(--page-gutter) + var(--sidebar-width));
+  }
+
+  .library-page {
+    padding-top: calc(
+      var(--header-content-height) + 2 * var(--header-block-padding)
+    );
+    padding-left: var(--sidebar-width);
+  }
+
+  .gallery-experience[data-view="grid"] > .gallery {
+    padding-top: calc(
+      var(--header-content-height) + 2 * var(--header-block-padding)
+    );
+  }
+
+  .gallery-experience[data-view="grid"] .editorial-gallery {
+    padding-left: calc(var(--page-gutter) + var(--sidebar-width));
+  }
+
+  /* A little window light slips onto the page while "gallery" is hovered. */
+  .site-window-light {
+    position: absolute;
+    z-index: -1;
+    top: clamp(-92px, -6svh, -46px);
+    left: clamp(-78px, -4vw, -32px);
+    display: block;
+    width: min(52vw, 780px);
+    height: min(60svh, 580px);
+    background: url("/gallery/windowlight.svg") no-repeat top left / contain;
+    filter: blur(clamp(3.5px, 0.32vw, 4px));
+    opacity: 0;
+    pointer-events: none;
+    translate: -48px 0;
+    transition:
+      opacity 900ms ease,
+      translate 1400ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .site-header:has(.route-link[href="/gallery"]:is(:hover, :focus-visible))
+    .site-window-light {
+    opacity: 0.22;
+    translate: -16px 0;
+  }
+}
+
+/* Moving between pages: the sidebar holds still while the page changes. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 600ms;
+  animation-timing-function: ease;
+}
+
+::view-transition-group(site-header) {
+  animation-duration: 600ms;
+}
+
+/* Arriving at the wall: the room fades up, the light settles, the work hangs. */
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .gallery--scale {
+    animation: gallery-room-in 900ms ease both;
+  }
+
+  .gallery--scale .gallery-architecture__wall {
+    animation: gallery-wall-in 900ms ease both;
+  }
+
+  .gallery--scale .gallery-architecture__light {
+    animation: gallery-light-in 1400ms cubic-bezier(0.22, 1, 0.36, 1) 120ms
+      both;
+  }
+
+  .gallery--scale .scale-gallery-track {
+    animation: gallery-work-in 1000ms cubic-bezier(0.22, 1, 0.36, 1) 250ms
+      both;
+  }
+}
+
+@keyframes gallery-room-in {
+  from {
+    background-color: #fff;
+  }
+}
+
+@keyframes gallery-wall-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes gallery-light-in {
+  from {
+    opacity: 0;
+    translate: -40px 0;
+  }
+}
+
+@keyframes gallery-work-in {
+  from {
+    opacity: 0;
+    translate: 32px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
 }
