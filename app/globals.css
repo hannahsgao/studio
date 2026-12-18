@@ -55,7 +55,6 @@ body {
   font-size: var(--font-size-ui);
   line-height: var(--line-height-ui);
   letter-spacing: 0.04em;
-  view-transition-name: site-header;
 }
 
 .site-header--about {
@@ -240,6 +239,24 @@ body {
 .blog-content {
   width: min(100%, 600px);
   margin: 0 auto;
+}
+
+.blog-back {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px 0 clamp(16px, 3vw, 28px);
+  color: inherit;
+  font: 16px/1 Arial, Helvetica, sans-serif;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.blog-back:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
 }
 
 .blog-header {
@@ -1067,21 +1084,7 @@ body {
 
 /* ---- Motion */
 
-/* Moving between pages: the sidebar holds still while the page changes. */
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root),
-::view-transition-group(site-header) {
-  animation-duration: 600ms;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-timing-function: ease;
-}
+/* Moving between pages is instant; only the gallery wall animates its arrival. */
 
 @media (prefers-reduced-motion: no-preference) {
   .editorial-gallery__grid > .artwork {
@@ -1111,10 +1114,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  @view-transition {
-    navigation: none;
-  }
-
   *,
   *::before,
   *::after {

@@ -10,6 +10,9 @@ export function Essay({ title, dek, date, children }: { title: string; dek: stri
       <SiteHeader currentPage="blog" />
       <main className="blog-page">
         <article className="blog-content">
+          <a className="blog-back" href="/blog" aria-label="back to writing">
+            {"<-"}
+          </a>
           <header className="blog-header">
             <h1 className="blog-title">{title}</h1>
             <p className="blog-dek">{dek}</p>
