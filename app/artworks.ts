@@ -13,6 +13,8 @@ export type Artwork = {
   year: string;
   /** Size on the wall in inches, for works without physical dimensions. */
   wall?: { width: number; height: number };
+  /** For grid-only works: the section they join, at its end, in the grid. */
+  gridSection?: string;
 };
 
 export type Section = { id: string; title: string; salon?: boolean; works: Artwork[] };
@@ -80,7 +82,8 @@ export const SECTIONS: Section[] = [
 
 /** In the grid, but never hung on a wall. */
 export const GRID_ONLY: Artwork[] = [
-  work("bastion", "Bastion", "2024", "Oil on Canvas", [36, 48], [1572, 2000], "editorial/bastion-480"),
+  work("bastion", "Bastion", "2024", "Oil on Canvas", [36, 48], [1572, 2000], "editorial/bastion-480",
+    { gridSection: "loose-strings" }),
 ];
 
 export const ABOUT_PHOTO = {
@@ -93,6 +96,14 @@ export const ABOUT_PHOTO = {
 };
 
 export const WALL_WORKS = SECTIONS.flatMap((section) => section.works);
+
+/** The grid's sections: each wall, then the grid-only works that join it. */
+export const GRID_SECTIONS: Section[] = SECTIONS.map((section) => ({
+  ...section,
+  works: [...section.works, ...GRID_ONLY.filter((work) => work.gridSection === section.id)],
+}));
+
+export const GRID_WORKS = GRID_SECTIONS.flatMap((section) => section.works);
 
 // ---- Physical scale on the wall
 

@@ -3,19 +3,18 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ArtworkCaption, artworkDetails } from "./artwork-caption";
 import {
-  GAP_INCHES, GRID_ONLY, SALON_GAP_INCHES, SECTIONS, STOOL_INCHES, WALL_WORKS,
+  GAP_INCHES, GRID_SECTIONS, GRID_WORKS, SALON_GAP_INCHES, SECTIONS, STOOL_INCHES,
   pixelsPerInch, wallSize, type Artwork,
 } from "./artworks";
 import { createWheelNavigation } from "./gallery-input";
 import { GalleryNavigator } from "./gallery-navigator";
 import { SiteHeader } from "./site-header";
 
-const GRID_WORKS = [...WALL_WORKS, ...GRID_ONLY];
 const LAST_SECTION = SECTIONS.length - 1;
 
 // Laptops hang the work at physical scale ("scale") or show a grid ("editorial").
-// Phones show one column ("editorial") or a packed two-column grid ("grid").
-type Mode = "scale" | "editorial" | "grid";
+// Phones always show the grid ("editorial").
+type Mode = "scale" | "editorial";
 
 const label = ({ title, medium, width, height, year }: Artwork) =>
   [title, medium, width !== null && height !== null ? `${width} by ${height} inches` : null, year]
@@ -26,10 +25,10 @@ const warm = (artwork: Artwork) => { new Image().src = artwork.src; };
 
 type Open = (artwork: Artwork, trigger: HTMLButtonElement) => void;
 
-function GridArtwork({ artwork, index, eager, onOpen }: { artwork: Artwork; index: number; eager: number; onOpen: Open }) {
+function GridArtwork({ artwork, index, eager, onOpen }: { artwork: Artwork; index: number; eager: boolean; onOpen: Open }) {
   return (
     <figure
-      className="artwork editorial-gallery__artwork"
+      className="artwork"
       style={{
         "--gallery-entry-delay": `${Math.min(index, 12) * 35}ms`,
         "--artwork-aspect-ratio": artwork.pixels.width / artwork.pixels.height,
@@ -50,7 +49,7 @@ function GridArtwork({ artwork, index, eager, onOpen }: { artwork: Artwork; inde
             src={artwork.src}
             {...artwork.pixels}
             alt=""
-            loading={index < eager ? "eager" : "lazy"}
+            loading={eager ? "eager" : "lazy"}
             fetchPriority={index === 0 ? "high" : "auto"}
             decoding="async"
           />
@@ -61,40 +60,37 @@ function GridArtwork({ artwork, index, eager, onOpen }: { artwork: Artwork; inde
   );
 }
 
-function Grid({ artworks, compact, onOpen }: { artworks: Artwork[]; compact: boolean; onOpen: Open }) {
-  const grid = useRef<HTMLDivElement>(null);
-
-  // The phone grid packs two columns of natural height. Every card stays in one
-  // grid row, in reading and tab order, offset down by what sits above it.
-  useLayoutEffect(() => {
-    const element = grid.current;
-    if (!compact || !element) return;
-    const cards = Array.from(element.children as HTMLCollectionOf<HTMLElement>);
-    const pack = () => {
-      const gap = parseFloat(getComputedStyle(element).rowGap) || 0;
-      const heights = cards.map((card) => card.getBoundingClientRect().height);
-      const tops = [0, 0];
-      cards.forEach((card, index) => {
-        const column = tops[0] <= tops[1] ? 0 : 1;
-        card.style.setProperty("--compact-cell", `1 / ${column + 1}`);
-        card.style.setProperty("--compact-offset", `${tops[column]}px`);
-        tops[column] += heights[index] + gap;
-      });
-    };
-    pack();
-    const observer = new ResizeObserver(pack);
-    cards.forEach((card) => observer.observe(card));
-    return () => observer.disconnect();
-  }, [artworks, compact]);
-
-  const block = compact ? "compact-gallery" : "editorial-gallery";
-  return (
-    <div className={block}>
-      <div className={`${block}__grid`} ref={grid}>
-        {artworks.map((artwork, index) => (
-          <GridArtwork key={artwork.src} artwork={artwork} index={index} eager={compact ? 2 : 1} onOpen={onOpen} />
-        ))}
+// Laptops: each section under its name, every work in the same square cell,
+// standing on the cell's lower edge. Captions show on hover.
+// Phones: one justified grid of every work, uncropped; rows share a height.
+function Grid({ laptop, onOpen }: { laptop: boolean; onOpen: Open }) {
+  if (!laptop) {
+    return (
+      <div className="editorial-gallery justified-gallery">
+        <div className="gallery-grid justified-gallery__grid">
+          {GRID_WORKS.map((artwork, index) => (
+            <GridArtwork key={artwork.src} artwork={artwork} index={index} eager={index < 6} onOpen={onOpen} />
+          ))}
+        </div>
       </div>
+    );
+  }
+  let index = 0;
+  return (
+    <div className="editorial-gallery quiet-gallery">
+      {GRID_SECTIONS.map((section) => (
+        <section className="quiet-gallery__section" key={section.id} aria-labelledby={`grid-section-${section.id}`}>
+          <h2 className="quiet-gallery__heading" id={`grid-section-${section.id}`}>
+            {section.title} <span className="quiet-gallery__count">{section.works.length}</span>
+          </h2>
+          <div className="gallery-grid quiet-gallery__grid">
+            {section.works.map((artwork) => {
+              const position = index++;
+              return <GridArtwork key={artwork.src} artwork={artwork} index={position} eager={position < 8} onOpen={onOpen} />;
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -123,7 +119,7 @@ export function GalleryExplorer() {
   const [focused, setFocused] = useState<Artwork | null>(null);
   const [closing, setClosing] = useState(false);
 
-  const mode: Mode = isLaptop ? (view === "gallery" ? "scale" : "editorial") : view === "grid" ? "grid" : "editorial";
+  const mode: Mode = isLaptop && view === "gallery" ? "scale" : "editorial";
   const onWall = mode === "scale";
   const section = SECTIONS[sectionIndex];
   const selectedArtwork = section.works.find((artwork) => artwork.src === selected);
@@ -263,8 +259,7 @@ export function GalleryExplorer() {
         aria-hidden={focused ? true : undefined}
         aria-label={{
           scale: "Artworks shown at relative scale",
-          grid: "Artworks shown in a compact grid",
-          editorial: view === "grid" ? "Artwork grid" : "Artwork gallery",
+          editorial: isLaptop ? "Artwork grid" : "Artwork gallery",
         }[mode]}
         style={onWall ? { "--studio-stool-width": `${inches(STOOL_INCHES.width)}px` } as CSSProperties : undefined}
         onKeyDown={(event) => {
@@ -365,7 +360,7 @@ export function GalleryExplorer() {
             </figure>
           </>
         ) : (
-          <Grid artworks={view === "grid" ? GRID_WORKS : WALL_WORKS} compact={mode === "grid"} onOpen={open} />
+          <Grid laptop={isLaptop} onOpen={open} />
         )}
       </main>
 
@@ -405,7 +400,10 @@ export function GalleryExplorer() {
             disabled={closing}
             onClick={close}
           >
-            close
+            <span className="focused-artwork-close__word">close</span>
+            <svg className="focused-artwork-close__mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
           </button>
           <figure className="focused-artwork">
             <img
@@ -425,7 +423,7 @@ export function GalleryExplorer() {
           ? `${focused.title} focused. Press Escape to close.`
           : onWall
             ? `${selectedArtwork ? `${selectedArtwork.title}. ` : ""}${section.title}, section ${sectionIndex + 1} of ${SECTIONS.length}.`
-            : view === "grid" ? "Artwork grid opened." : "Gallery opened."}
+            : isLaptop ? "Artwork grid opened." : "Gallery opened."}
       </p>
     </div>
   );

@@ -397,12 +397,85 @@ body {
   padding: 0 var(--page-gutter) clamp(40px, 5vw, 72px);
 }
 
-.editorial-gallery__grid {
+/* Phones: a justified grid. Each work grows in proportion to its shape, so a row
+   shares one height and nothing is cropped. */
+.justified-gallery__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.justified-gallery .artwork {
+  flex: var(--artwork-aspect-ratio) 1 calc(var(--artwork-aspect-ratio) * 104px);
+  max-width: calc(var(--artwork-aspect-ratio) * 190px);
+  gap: 0;
+}
+
+.justified-gallery .artwork img {
+  aspect-ratio: var(--artwork-aspect-ratio);
+}
+
+.justified-gallery .artwork-details {
+  display: none;
+}
+
+/* Laptops: a section per wall; every work in the same square cell, on its lower edge. */
+.quiet-gallery {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(64px, 7vw, 96px);
+}
+
+.quiet-gallery__heading {
+  margin: 0 0 20px;
+  font-size: var(--font-size-ui);
+  font-weight: 400;
+  line-height: var(--line-height-ui);
+  letter-spacing: 0.04em;
+}
+
+.quiet-gallery__count {
+  margin-left: 6px;
+  color: #777;
+}
+
+.quiet-gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(180px, calc((100% - 3 * 40px) / 4)), 1fr));
   align-items: start;
-  column-gap: clamp(12px, 1.25vw, 18px);
-  row-gap: 24px;
+  gap: 48px 40px;
+}
+
+.quiet-gallery .artwork {
+  gap: 12px;
+}
+
+.quiet-gallery picture {
+  aspect-ratio: 1;
+}
+
+.quiet-gallery .artwork img {
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quiet-gallery .artwork-details {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .quiet-gallery .artwork:is(:hover, :focus-within) .artwork-details {
+    opacity: 1;
+  }
+
+  .quiet-gallery .editorial-artwork-trigger {
+    transition: opacity 200ms ease;
+  }
+
+  .quiet-gallery__grid:has(.editorial-artwork-trigger:hover) .artwork:not(:hover) .editorial-artwork-trigger {
+    opacity: 0.35;
+  }
 }
 
 .artwork {
@@ -506,6 +579,11 @@ body {
   opacity: 0.5;
 }
 
+.focused-artwork-close__mark {
+  display: none;
+  margin: 0 auto;
+}
+
 .focused-artwork-close:disabled {
   pointer-events: none;
 }
@@ -546,50 +624,48 @@ body {
   .site-navigation {
     order: 3;
     flex: 1 0 100%;
-    justify-content: space-between;
+    gap: 28px;
   }
 
   .route-link {
+    position: relative;
     display: flex;
     align-items: center;
     height: var(--nav-row-height);
+  }
+
+  /* The ">" hangs in the margin, so the links never shift between pages. */
+  .route-link[aria-current="page"]::before {
+    position: absolute;
+    right: 100%;
+    padding-right: 0.3em;
+    content: ">";
+  }
+
+  /* Phones have one gallery view, so no switch. */
+  .site-view-control {
+    display: none;
   }
 
   .gallery-experience[data-view="gallery"] > .gallery--editorial {
     padding-top: calc(var(--header-height) + var(--nav-row-height));
   }
 
-  .compact-gallery {
-    position: relative;
-    z-index: 3;
-    box-sizing: border-box;
-    padding: var(--gallery-top-gap) var(--page-gutter) var(--gallery-block-padding);
-  }
-
-  .compact-gallery__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 12px;
-  }
-
-  .compact-gallery .artwork {
-    grid-area: var(--compact-cell, auto);
-    margin-block-start: var(--compact-offset, 0);
-    gap: 0;
-  }
-
-  .compact-gallery .artwork img {
-    aspect-ratio: var(--artwork-aspect-ratio);
-  }
-
-  .compact-gallery .artwork-details {
-    display: none;
-  }
-
   .focused-artwork {
     width: 100%;
     max-width: 100%;
+  }
+
+  .focused-artwork-close {
+    right: calc(var(--page-gutter) - 14px);
+  }
+
+  .focused-artwork-close__word {
+    display: none;
+  }
+
+  .focused-artwork-close__mark {
+    display: block;
   }
 }
 
@@ -600,25 +676,9 @@ body {
   }
 }
 
-@media (min-width: 600px) {
-  .editorial-gallery__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* ---- Laptops: the grid as rows, and the work hung at physical scale */
 
 @media (min-width: 900px) {
-  .editorial-gallery__grid {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .editorial-gallery__artwork {
-    flex: var(--artwork-aspect-ratio) 1 calc(var(--artwork-aspect-ratio) * 240px);
-    max-width: calc(var(--artwork-aspect-ratio) * 320px);
-  }
-
   .gallery--editorial {
     position: relative;
     outline: none;
@@ -1087,7 +1147,7 @@ body {
 /* Moving between pages is instant; only the gallery wall animates its arrival. */
 
 @media (prefers-reduced-motion: no-preference) {
-  .editorial-gallery__grid > .artwork {
+  .gallery-grid > .artwork {
     animation: rise-in 640ms var(--ease-out) var(--gallery-entry-delay) both;
   }
 }

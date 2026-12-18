@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import {
-  ABOUT_PHOTO, GAP_INCHES, GRID_ONLY, SALON_GAP_INCHES, SECTIONS, STOOL_INCHES, WALL_WORKS,
+  ABOUT_PHOTO, GAP_INCHES, GRID_ONLY, GRID_SECTIONS, GRID_WORKS, SALON_GAP_INCHES, SECTIONS, STOOL_INCHES, WALL_WORKS,
   pixelsPerInch, wallSize,
 } from "../app/artworks.ts";
 import { createWheelNavigation } from "../app/gallery-input.ts";
@@ -55,7 +55,7 @@ test("the front door is the about page, also at /about", async () => {
   }
 });
 
-test("the gallery server-renders every wall work in order, with previews and captions", async () => {
+test("the gallery server-renders every grid work in order, with previews and captions", async () => {
   const html = await page("/gallery");
   assert.match(html, /<meta property="og:image" content="https:\/\/hannahgao\.studio\/artwork\/studio-pic\.jpg"\/>/);
   assert.match(html, /class="gallery gallery--editorial"/);
@@ -63,19 +63,20 @@ test("the gallery server-renders every wall work in order, with previews and cap
   assertNavigation(html, "gallery");
 
   const images = [...html.matchAll(/<img[^>]+src="(\/artwork\/[^"]+)"[^>]*>/g)];
-  assert.deepEqual(images.map(([, src]) => src), WALL_WORKS.map((work) => work.src));
+  assert.deepEqual(images.map(([, src]) => src), GRID_WORKS.map((work) => work.src));
   assert.deepEqual([...html.matchAll(/<source[^>]+srcSet="([^"]+)"/g)].map(([, src]) => src),
-    WALL_WORKS.map((work) => work.preview));
-  assert.equal(html.match(/class="artwork-details"/g).length, WALL_WORKS.length);
+    GRID_WORKS.map((work) => work.preview));
+  assert.equal(html.match(/class="artwork-details"/g).length, GRID_WORKS.length);
   assert.match(html, /<h2>In Bloom<\/h2><p>Oil on canvas · 24 × 36 in · 2024<\/p>/);
   assert.match(html, /aria-label="Focus Genesis, 24 by 36 inches, 2023"/);
   for (const [tag] of images) {
     assert.match(tag, /width="\d+" height="\d+"/);
     assert.match(tag, /decoding="async"/);
   }
-  assert.equal(images.filter(([tag]) => tag.includes('loading="eager"')).length, 1);
+  assert.equal(images.filter(([tag]) => tag.includes('loading="eager"')).length, 6);
   assert.equal(images.filter(([tag]) => tag.includes('fetchPriority="high"')).length, 1);
-  assert.doesNotMatch(html, /Bastion/, "Bastion only appears in the grid");
+  assert.match(html, /class="editorial-gallery justified-gallery"/, "phones get the justified grid first");
+  assert.match(html, /<h2>Bastion<\/h2>/, "the grid includes grid-only works");
 });
 
 test("walls keep their order and works; Bastion stays grid-only", () => {
@@ -88,6 +89,9 @@ test("walls keep their order and works; Bastion stays grid-only", () => {
   ]);
   assert.deepEqual(SECTIONS.filter((section) => section.salon).map((section) => section.title), ["cats, sketches"]);
   assert.deepEqual(GRID_ONLY.map((work) => work.title), ["Bastion"]);
+  assert.deepEqual(GRID_SECTIONS.find((section) => section.id === "loose-strings").works.map((work) => work.title),
+    ["Heritage", "Genesis", "Unravel", "In Bloom", "Rising", "Bastion"], "Bastion joins loose strings in the grid");
+  assert.equal(GRID_WORKS.length, WALL_WORKS.length + GRID_ONLY.length);
   const sources = [...WALL_WORKS, ...GRID_ONLY].map((work) => work.src);
   assert.equal(new Set(sources).size, sources.length);
   const [studio, sketch, painting] = SECTIONS[0].works;
