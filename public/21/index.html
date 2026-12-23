@@ -41,7 +41,7 @@ h1{position:absolute;left:calc(var(--u)*56);top:calc(var(--u)*150);margin:0;font
 h1 b{display:block;font:400 calc(var(--u)*176)/.92 "Lilita One",Fredoka,sans-serif;letter-spacing:.01em;margin:calc(var(--u)*6) 0 calc(var(--u)*2)}
 h1 i{font-style:normal}h1 em{font-style:normal;display:block;font-size:calc(var(--u)*74)}
 .art{position:absolute;left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y));width:calc(var(--u)*var(--w));display:block;transform:rotate(var(--r));transition:transform .25s}
-.art img{display:block;width:100%;height:auto;-webkit-user-drag:none;border-radius:calc(var(--u)*2);box-shadow:0 0 0 calc(var(--u)*.8) rgb(70 50 30/.16),calc(var(--u)*2) calc(var(--u)*4) calc(var(--u)*3) rgb(90 65 40/.25),calc(var(--u)*5) calc(var(--u)*14) calc(var(--u)*22) rgb(90 65 40/.24)}
+.art img{display:block;width:100%;height:auto;background:#fffdf8;-webkit-user-drag:none;border-radius:calc(var(--u)*2);box-shadow:0 0 0 calc(var(--u)*.8) rgb(70 50 30/.16),calc(var(--u)*2) calc(var(--u)*4) calc(var(--u)*3) rgb(90 65 40/.25),calc(var(--u)*5) calc(var(--u)*14) calc(var(--u)*22) rgb(90 65 40/.24)}
 .art::before{content:"";position:absolute;z-index:1;left:50%;top:calc(var(--u)*-15);width:calc(var(--u)*62);height:calc(var(--u)*23);margin-left:calc(var(--u)*-31);background:var(--t);opacity:.88;transform:rotate(var(--tr))}
 .art.easel::before{display:none}
 @media(hover:hover){.art:hover{transform:rotate(0) scale(1.03)}}
@@ -199,7 +199,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #reel{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;outline:0}
 #reel::-webkit-scrollbar{display:none}
 #reel figure{flex:0 0 100%;height:100%;margin:0;padding:8px clamp(16px,5vw,80px) 20px;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr)}
-#reel img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;box-shadow:0 0 1px rgb(0 0 0/.4),0 14px 28px -14px rgb(90 65 40/.5)}
+#reel img{display:block;background:#fffdf8 center/100% 100%;max-width:100%;max-height:100%;width:auto;height:auto;box-shadow:0 0 1px rgb(0 0 0/.4),0 14px 28px -14px rgb(90 65 40/.5)}
 </style>
 <dialog id="view" aria-label="Painting">
   <div class="bar"><button id="back">&lt;- back to the party</button></div>
@@ -211,24 +211,25 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 {
 const $=i=>document.getElementById(i),C={r:'#e8433a',y:'#f9cf3d',t:'#33b1a4',n:'#23397f',b:'#3f9fe8',p:'#f7a7c2'};
 
-/* ---- paintings: file, alt, x, y, tilt, tape colour, landscape? (room units) ---- */
+/* ---- paintings: file, x, y, tilt, tape colour, landscape? (room units) ---- */
 const works=[
-['orca','An orca leaping from blue water in front of snowy mountains',1310,186,-.8,'p'],
-['creature','A blue long-eared creature with round orange eyes on yellow',1665,222,.9,'t'],
-['fish','Dozens of orange, white and red fish circling through blue water',2020,226,-.6,'y',1],
-['cat','A tabby cat with long white whiskers and its tongue out, on a dark ground',2820,186,.8,'y'],
-['tree','A dark tree and a small seated figure against a yellow and orange sky',3112,196,-.8,'t'],
-['portrait','A close-up of a man with a goatee on black, with blue marks around him',3640,240,.6,'r',1],
-['cub','A spotted cub peeking out of a glass cup on blue',4026,176,-.9,'p'],
-['water','Blue and green water broken by flecks of white, yellow and red',4312,214,.7,'y'],
-['mustache','A brown creature with wide white eyes and a wavy black mouth on bare canvas',4595,316,0,'y'],
-['rain','Bright flowers and a green vine in slanting rain',4876,206,.7,'r',1],
-['dune','Orange and ochre waves under a black sky',5260,182,.8,'b'],
-['kirby','Kirby in a green hat holding up a sword on dark blue',5546,218,-.8,'y'],
-['sunset','Bands of blue, yellow and orange sky over a dark blue sea',5832,182,.7,'p'],
+['twenty',1272,206,.7,'y'],
+['orca',1574,186,-.8,'p'],
+['creature',1876,222,.9,'t'],
+['fish',2178,232,-.6,'y',1],
+['cat',2820,186,.8,'y'],
+['tree',3112,196,-.8,'t'],
+['portrait',3640,240,.6,'r',1],
+['cub',4026,176,-.9,'p'],
+['water',4312,214,.7,'y'],
+['mustache',4595,316,0,'y'],
+['rain',4876,206,.7,'r',1],
+['dune',5260,182,.8,'b'],
+['kirby',5546,218,-.8,'y'],
+['sunset',5832,182,.7,'p'],
 ];
 const size=l=>l?'width="1690" height="1192"':'width="1192" height="1690"';
-$('art').innerHTML=works.map(([f,a,x,y,r,c,l],i)=>`<a class="art${f=='mustache'?' easel':''}" href="#${f}" data-i="${i}" draggable="false" style="--x:${x};--y:${y};--w:${l?326:230};--r:${r}deg;--t:${C[c]};--tr:${i%2?4:-3}deg"><img src="/21/img/${f}-s.jpg" srcset="/21/img/${f}-s.jpg ${l?800:566}w, /21/img/${f}.jpg ${l?1690:1192}w" sizes="${l?33:23}vh" ${size(l)} alt="${a}" draggable="false"></a>`).join('');
+$('art').innerHTML=works.map(([f,x,y,r,c,l],i)=>`<a class="art${f=='mustache'?' easel':''}" href="#${f}" data-i="${i}" aria-label="painting ${i+1}" draggable="false" style="--x:${x};--y:${y};--w:${l?326:230};--r:${r}deg;--t:${C[c]};--tr:${i%2?4:-3}deg"><img src="/21/img/${f}-s.jpg" srcset="/21/img/${f}-s.jpg ${l?800:566}w, /21/img/${f}.jpg ${l?1690:1192}w" sizes="${l?33:23}vh" ${size(l)} alt="" draggable="false"></a>`).join('');
 
 /* ---- drawings that repeat ---- */
 const R=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
@@ -285,7 +286,7 @@ wall.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.de
 const pan=d=>{cancelAnimationFrame(raf);wall.scrollBy({left:d*wall.clientWidth*.7,behavior:calm?'auto':'smooth'})};
 $('left').onclick=()=>pan(-1);$('right').onclick=()=>pan(1);
 addEventListener('keydown',e=>{if(view.open)return;const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();pan(d)}});
-const centre=i=>{const w=works[i];wall.scrollLeft=(w[2]+(w[6]?163:115))*u()-wall.clientWidth/2};
+const centre=i=>{const w=works[i];wall.scrollLeft=(w[1]+(w[5]?163:115))*u()-wall.clientWidth/2};
 let mid=0;wall.addEventListener('scroll',()=>{mid=wall.scrollLeft/room.offsetWidth},{passive:true});
 addEventListener('resize',()=>{if(mid)wall.scrollLeft=mid*room.offsetWidth});
 
@@ -297,7 +298,7 @@ document.querySelectorAll('.balloon').forEach(b=>{b.style.transformBox='fill-box
 
 /* ---- full-screen view ---- */
 const view=$('view'),reel=$('reel');
-reel.innerHTML=works.map(w=>`<figure><img src="/21/img/${w[0]}.jpg" ${size(w[6])} alt="${w[1]}" loading="lazy" draggable="false"></figure>`).join('');
+reel.innerHTML=works.map(w=>`<figure><img src="/21/img/${w[0]}.jpg" ${size(w[5])} alt="" loading="lazy" style="background-image:url(/21/img/${w[0]}-s.jpg)" draggable="false"></figure>`).join('');
 let at=0;
 const hash=h=>{try{history.replaceState(null,'',h||location.pathname+location.search)}catch{}};
 const label=()=>{$('count').textContent=`${at+1} / ${works.length}`;$('prev').disabled=!at;$('next').disabled=at==works.length-1;$('prev').style.opacity=at?1:.25;$('next').style.opacity=at<works.length-1?1:.25};
