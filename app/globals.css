@@ -643,8 +643,27 @@ body {
     display: none;
   }
 
+  /* The gallery is one long grid: its link row sticks to the top as it
+     scrolls, and the signature scrolls away. */
+  .gallery-experience[data-view="gallery"] > .site-header {
+    position: sticky;
+    top: calc(-1 * (var(--header-block-padding) + var(--header-content-height)));
+    background: #fff;
+    pointer-events: auto;
+  }
+
   .gallery-experience[data-view="gallery"] > .gallery--editorial {
-    padding-top: calc(var(--header-height) + var(--nav-row-height));
+    padding-top: 0;
+  }
+
+  /* The signature's tail hangs into the link row; fade it out before the row
+     sticks, where browsers can tie a fade to scrolling. */
+  @supports (animation-timeline: scroll()) {
+    .gallery-experience[data-view="gallery"] > .site-header .signature-slot {
+      animation: fade-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 16px 58px;
+    }
   }
 
   .focused-artwork {
@@ -1103,6 +1122,21 @@ body {
   .site-view-control {
     grid-column: 3;
     margin-left: 0;
+  }
+
+  /* The grid scrolls under a sidebar that stays, with its view switch, and
+     fades out under the band that holds the signature and the switch. */
+  .site-header--gallery {
+    position: fixed;
+  }
+
+  .gallery-experience[data-view="grid"] > .site-header::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: var(--header-height);
+    background: linear-gradient(#fff 70%, #fff0);
+    content: "";
   }
 
   .about-page,
