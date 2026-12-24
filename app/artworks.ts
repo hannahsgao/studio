@@ -56,7 +56,7 @@ export const SECTIONS: Section[] = [
   ] },
   { id: "girl", title: "girl", works: [
     work("handsoff", "Hands Off", "2023", "Oil on Linen Paper", [10, 10], [2000, 1984], "grid/handsoff-640"),
-    work("blame", "Blame", "2023", "Oil on Canvas", [24, 24], [2000, 1999], "grid/blame-640"),
+    work("blame", "Knife, Point", "2023", "Oil on Canvas", [24, 24], [2000, 1999], "grid/blame-640"),
     work("the-walls-we-build", "The Walls We Build", "2022", "Oil on Canvas", [48, 48], [1970, 2000], "grid/the-walls-we-build-640"),
     work("anubis-dream", "Anubis Dream", "2022", "Oil on Canvas", [16, 24], [1589, 2000], "grid/anubis-dream-640"),
   ] },

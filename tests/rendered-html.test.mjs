@@ -85,7 +85,7 @@ test("walls keep their order and works; Bastion stays grid-only", () => {
   assert.deepEqual(SECTIONS.map((section) => [section.title, section.works.map((work) => work.title)]), [
     ["2026", ["Stanford studio", "DONTLOOK (sketch)", "DONTLOOK (weird fish)"]],
     ["loose strings", ["Heritage", "Genesis", "Unravel", "In Bloom", "Rising"]],
-    ["girl", ["Hands Off", "Blame", "The Walls We Build", "Anubis Dream"]],
+    ["girl", ["Hands Off", "Knife, Point", "The Walls We Build", "Anubis Dream"]],
     ["liminal", ["Inside Out", "Wash", "Oasis", "mirror:rorrim", "Reflection"]],
     ["cats, sketches", ["Roar", "Cozy", "Boots", "Pick", "Gotcha", "Cows", "Still Life: Egg", "Still Life"]],
   ]);
