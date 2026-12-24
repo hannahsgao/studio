@@ -7,6 +7,8 @@ import {
 } from "../app/artworks.ts";
 import { createWheelNavigation } from "../app/gallery-input.ts";
 
+import { oneSpreadPerSwipe } from "../app/sketchbooks/library-gestures.ts";
+
 async function render(pathname) {
   const url = new URL("../dist/server/index.js", import.meta.url);
   url.searchParams.set("test", `${process.pid}-${Date.now()}`);
@@ -215,6 +217,43 @@ test("every page carries the site icons", async () => {
   }
   const png = readFileSync(new URL("../public/favicon.png", import.meta.url));
   assert.equal(png.readUInt32BE(16), 192);
+});
+
+test("scrolling a sketchbook settles one spread through diagonal momentum and reverses deliberately", () => {
+  const turns = [];
+  let busy = false;
+  let listener;
+  const space = {};
+  const doc = {
+    querySelector: selector => selector === ".reading-space" ? space : { click: () => turns.push(selector) },
+    getElementById: () => ({ hasAttribute: () => busy }),
+    addEventListener: (_, callback) => { listener = callback; },
+    removeEventListener: (_, callback) => { assert.equal(callback, listener); listener = null; },
+  };
+  const stop = oneSpreadPerSwipe(doc);
+  function scroll(timeStamp, deltaX, deltaY, extra = {}) {
+    let intercepted = false;
+    listener({ timeStamp, deltaX, deltaY, deltaMode: 0, cancelable: true,
+      target: { closest: selector => selector === ".reading-space" ? space : null },
+      preventDefault() {}, stopPropagation() { intercepted = true; }, ...extra });
+    return intercepted;
+  }
+  scroll(0, 0, 12);
+  assert.deepEqual(turns, []);
+  scroll(12, 1, 25);
+  scroll(20, 20, -1);
+  scroll(30, 6, 100, { cancelable: false });
+  assert.deepEqual(turns, ["#next"]);
+  scroll(60, 1, -40);
+  assert.deepEqual(turns, ["#next", "#prev"]);
+  assert.equal(scroll(250, 0, 80, { ctrlKey: true }), false);
+  busy = true;
+  scroll(300, 4, 0, { deltaMode: 1 });
+  busy = false;
+  scroll(480, 4, 0, { deltaMode: 1 });
+  assert.deepEqual(turns, ["#next", "#prev", "#next"]);
+  stop();
+  assert.equal(listener, null);
 });
 
 test("sketchbooks opens on three closed covers that remember their spread", async () => {

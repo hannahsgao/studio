@@ -55,51 +55,56 @@ export function swipeToShelf(doc: Document, close: () => void) {
   return () => { controller.abort(); reset(); };
 }
 
-// Two-finger scrolling belongs to the reader, which turns the leaf under the
-// fingers and settles it toward the direction of travel. On a laptop, one swipe
-// should turn one spread, as in a printed book: the momentum that keeps arriving
-// after the fingers lift is absorbed once the swipe has carried a full turn.
-// A fresh swipe is let through at once, even while the old tail is still fading.
-// Mouse notches already turn exactly one spread each and pass straight through.
+// Use the reader's ordinary page turn for a wheel gesture. Feeding momentum
+// into its continuous renderer can start peeling the next sheet while the
+// first one is still settling.
 export function oneSpreadPerSwipe(doc: Document) {
-  const win = doc.defaultView;
-  let swipe: { axis: "x" | "y"; dir: number; travel: number; last: number; time: number; spent: boolean } | null = null;
+  const space = doc.querySelector(".reading-space");
+  const next = doc.querySelector<HTMLButtonElement>("#next");
+  const prev = doc.querySelector<HTMLButtonElement>("#prev");
+  const leaves = doc.getElementById("leaves");
+  if (!space || !next || !prev || !leaves) return () => {};
 
-  function distance() {
-    // The reader's own length for one turn: a little over two thirds of a leaf.
-    const leaf = doc.querySelector<HTMLElement>("#leaves .leaf");
-    return Math.min(245, Math.max(150, (leaf?.offsetWidth ?? 300) * .68));
-  }
-  function wheel(event: WheelEvent) {
-    if (event.ctrlKey || event.metaKey || event.altKey || !event.cancelable) return;
+  let axis: "deltaX" | "deltaY" = "deltaY";
+  let lastTime = -Infinity;
+  let direction = 0;
+  let travel = 0;
+  let turnedDirection = 0;
+
+  const wheel = (event: WheelEvent) => {
     const target = event.target as Element | null;
-    if (!target?.closest?.(".reading-space") || target.closest("dialog, .rail")) return;
-    const axis = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? "x" : "y";
-    const delta = axis === "x" ? event.deltaX : event.deltaY;
-    const magnitude = Math.abs(delta);
-    if (!magnitude) return;
-    const notch = event.deltaMode !== 0 || magnitude === 100 || magnitude === 120;
-    if (notch) { swipe = null; return; }
-    const dir = Math.sign(delta);
-    const now = event.timeStamp;
-    const fresh = !swipe || now - swipe.time > 140 || dir !== swipe.dir || axis !== swipe.axis ||
-      // Fingers landing again inside a fading tail: the deltas climb sharply.
-      (swipe.spent && magnitude >= 4 && magnitude > swipe.last * 1.8);
-    if (fresh) swipe = { axis, dir, travel: 0, last: magnitude, time: now, spent: false };
-    const current = swipe!;
-    current.time = now;
-    current.last = magnitude;
-    if (current.spent) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
+    if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented ||
+        !target?.closest?.(".reading-space") || target.closest("dialog, .rail")) return;
+    const fresh = event.timeStamp - lastTime > 150;
+    if (fresh) {
+      axis = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? "deltaX" : "deltaY";
+      direction = 0;
+      travel = 0;
+      turnedDirection = 0;
     }
-    current.travel += magnitude;
-    if (current.travel >= distance() * .9) current.spent = true;
-  }
-  // Capture on the window runs before the reader's own wheel listener.
-  win?.addEventListener("wheel", wheel, { capture: true, passive: false });
-  return () => win?.removeEventListener("wheel", wheel, { capture: true });
+    const delta = event[axis];
+    if (!event.deltaX && !event.deltaY) return;
+    if (event.cancelable) event.preventDefault();
+    event.stopPropagation();
+    lastTime = event.timeStamp;
+    if (!delta) return;
+
+    const sign = Math.sign(delta);
+    if (direction !== sign) {
+      direction = sign;
+      travel = 0;
+    }
+    travel += Math.abs(delta);
+    // Line/page-mode wheel ticks are discrete. Pixel deltas, including large
+    // ones, can be part of one trackpad stroke. Lock its axis through the tail.
+    if (event.deltaMode === 0 && (turnedDirection === sign || travel < 32)) return;
+    turnedDirection = sign;
+    const button = sign > 0 ? next : prev;
+    if (!button.disabled && !leaves.hasAttribute("aria-busy")) button.click();
+  };
+  // Capture before the embedded reader receives the same event.
+  doc.addEventListener("wheel", wheel, { capture: true, passive: false });
+  return () => doc.removeEventListener("wheel", wheel, true);
 }
 
 // The reader picks the book up on a pinch over the paper (Safari gesture
