@@ -924,6 +924,7 @@ body {
     z-index: 20;
     right: var(--page-gutter);
     bottom: var(--gallery-navigation-bottom);
+    width: max-content;
     padding-bottom: var(--gallery-navigation-label-space);
     color: #4d4944;
     user-select: none;
@@ -939,12 +940,15 @@ body {
   .gallery-navigator__group {
     position: relative;
     display: flex;
+    flex: none;
     align-items: flex-end;
   }
 
   .gallery-navigator__bar {
     display: flex;
     flex: 0 0 14px;
+    /* Safari sizes the groups from this, not from flex-basis. */
+    width: 14px;
     height: 64px;
     align-items: flex-end;
     justify-content: center;
