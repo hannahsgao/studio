@@ -55,56 +55,139 @@ export function swipeToShelf(doc: Document, close: () => void) {
   return () => { controller.abort(); reset(); };
 }
 
-// Use the reader's ordinary page turn for a wheel gesture. Feeding momentum
-// into its continuous renderer can start peeling the next sheet while the
-// first one is still settling.
+type Wheel = Pick<WheelEvent, "timeStamp" | "deltaX" | "deltaY" | "deltaMode"> & { view?: Window | null };
+
+const GESTURE_GAP = 150; // ms without events that ends a gesture
+const ISOLATED = 45;     // ms: trackpads stream at 60 Hz; a mouse notch stands alone
+const NOTCH_WAIT = 40;   // ms to wait for a follow-up before calling an event a notch
+const TRAVEL = 24;       // px of trackpad travel that turns a page
+const QUEUE = 3;         // turns that may wait for the one being drawn
+
+// Turns wheel input into whole page turns, one per intent:
+// - a mouse notch (or a line/page tick) turns one spread;
+// - a trackpad stroke turns one spread once it travels TRAVEL px, and its
+//   coasting momentum never turns another;
+// - a new stroke that starts while the last one still coasts turns another,
+//   recognized by its deltas rising again from the decaying tail;
+// - turns asked for during a turn's animation wait their turn.
+// `turn` returns false while the reader is busy, and the turn is retried.
+export function createWheelTurns(turn: (direction: 1 | -1) => boolean) {
+  let last = -Infinity;
+  let streamed = -Infinity;
+  let axis: "deltaX" | "deltaY" = "deltaY";
+  let direction = 0;
+  let travel = 0;
+  let turned = 0;
+  let pushing = true;
+  let peak = 0;
+  let trough = Infinity;
+  let rises = 0;
+  let notch: ReturnType<typeof setTimeout> | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let queue: (1 | -1)[] = [];
+
+  function drain() {
+    clearTimeout(retry);
+    if (queue.length && turn(queue[0])) queue.shift();
+    if (queue.length) retry = setTimeout(drain, 90);
+  }
+  function request(sign: 1 | -1) {
+    turned = sign;
+    if (queue.length && queue[queue.length - 1] !== sign) queue = [];
+    if (queue.length < QUEUE) queue.push(sign);
+    drain();
+  }
+
+  function wheel(event: Wheel) {
+    const time = event.timeStamp + (event.view?.performance?.timeOrigin ?? 0);
+    const gap = time - last;
+    if (gap > GESTURE_GAP) {
+      axis = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? "deltaX" : "deltaY";
+      direction = travel = turned = 0;
+    }
+    last = time;
+    const delta = event[axis];
+    if (!delta) return;
+    const sign = delta > 0 ? 1 : -1;
+    if (event.deltaMode !== 0) { request(sign); return; }
+
+    // Anything that follows within ISOLATED ms makes the last event a stroke.
+    clearTimeout(notch);
+    notch = undefined;
+    const isolated = gap > ISOLATED;
+    if (!isolated) streamed = time;
+
+    const size = Math.abs(delta);
+    let pushedAgain = false;
+    if (sign !== direction) {
+      direction = sign;
+      travel = 0;
+      pushing = true;
+      peak = 0;
+    }
+    travel += size;
+    if (pushing) {
+      peak = Math.max(peak, size);
+      if (size < peak * 0.7) { pushing = false; trough = size; rises = 0; }
+    } else if (size <= trough) {
+      trough = size;
+      rises = 0;
+    } else if (size >= trough * 1.5 + 2 && ++rises >= 2) {
+      pushing = true;
+      peak = size;
+      pushedAgain = true;
+    }
+
+    if (isolated) {
+      // A stroke's sparse momentum tail can look isolated too, so only events
+      // away from any stroke count as notches.
+      if (time - streamed > 400) notch = setTimeout(() => { notch = undefined; request(sign); }, NOTCH_WAIT);
+      return;
+    }
+    if (turned !== sign ? travel >= TRAVEL : pushedAgain) request(sign);
+  }
+
+  function stop() {
+    clearTimeout(notch);
+    clearTimeout(retry);
+    queue = [];
+  }
+  return { wheel, stop };
+}
+
+// Wheel and trackpad scrolling over a sketchbook turns its pages through the
+// reader's ordinary page turn. Feeding momentum into its continuous renderer
+// would start peeling the next sheet while the first is still settling.
+// The returned `wheel` lets the page around the book turn it too.
 export function oneSpreadPerSwipe(doc: Document) {
-  const space = doc.querySelector(".reading-space");
   const next = doc.querySelector<HTMLButtonElement>("#next");
   const prev = doc.querySelector<HTMLButtonElement>("#prev");
   const leaves = doc.getElementById("leaves");
-  if (!space || !next || !prev || !leaves) return () => {};
-
-  let axis: "deltaX" | "deltaY" = "deltaY";
-  let lastTime = -Infinity;
-  let direction = 0;
-  let travel = 0;
-  let turnedDirection = 0;
-
+  if (!doc.querySelector(".reading-space") || !next || !prev || !leaves) {
+    return Object.assign(() => {}, { wheel: (_event: WheelEvent) => {} });
+  }
+  const turns = createWheelTurns((direction) => {
+    const button = direction > 0 ? next : prev;
+    if (button.disabled) return true;
+    if (leaves.hasAttribute("aria-busy")) return false;
+    button.click();
+    return true;
+  });
   const wheel = (event: WheelEvent) => {
     const target = event.target as Element | null;
     if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented ||
-        !target?.closest?.(".reading-space") || target.closest("dialog, .rail")) return;
-    const fresh = event.timeStamp - lastTime > 150;
-    if (fresh) {
-      axis = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? "deltaX" : "deltaY";
-      direction = 0;
-      travel = 0;
-      turnedDirection = 0;
-    }
-    const delta = event[axis];
+        target?.closest?.("dialog, .rail")) return;
     if (!event.deltaX && !event.deltaY) return;
     if (event.cancelable) event.preventDefault();
     event.stopPropagation();
-    lastTime = event.timeStamp;
-    if (!delta) return;
-
-    const sign = Math.sign(delta);
-    if (direction !== sign) {
-      direction = sign;
-      travel = 0;
-    }
-    travel += Math.abs(delta);
-    // Line/page-mode wheel ticks are discrete. Pixel deltas, including large
-    // ones, can be part of one trackpad stroke. Lock its axis through the tail.
-    if (event.deltaMode === 0 && (turnedDirection === sign || travel < 32)) return;
-    turnedDirection = sign;
-    const button = sign > 0 ? next : prev;
-    if (!button.disabled && !leaves.hasAttribute("aria-busy")) button.click();
+    turns.wheel(event);
   };
   // Capture before the embedded reader receives the same event.
   doc.addEventListener("wheel", wheel, { capture: true, passive: false });
-  return () => doc.removeEventListener("wheel", wheel, true);
+  return Object.assign(() => {
+    turns.stop();
+    doc.removeEventListener("wheel", wheel, true);
+  }, { wheel });
 }
 
 // The reader picks the book up on a pinch over the paper (Safari gesture

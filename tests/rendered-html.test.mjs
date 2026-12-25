@@ -7,7 +7,7 @@ import {
 } from "../app/artworks.ts";
 import { createWheelNavigation } from "../app/gallery-input.ts";
 
-import { oneSpreadPerSwipe } from "../app/sketchbooks/library-gestures.ts";
+import { createWheelTurns, oneSpreadPerSwipe } from "../app/sketchbooks/library-gestures.ts";
 
 async function render(pathname) {
   const url = new URL("../dist/server/index.js", import.meta.url);
@@ -202,6 +202,55 @@ test("the essays render in full", async () => {
   assert.equal(thalassophilia.match(/class="blog-section-number"/g).length, 7);
   const frontiers = await page("/blog/new-frontiers");
   assert.equal(frontiers.match(/<ul[^>]*class="blog-list"[^>]*>([\s\S]*?)<\/ul>/)[1].match(/<li>/g).length, 2);
+});
+
+// Plays wheel deltas through the sketchbook's page turner with a fake clock.
+// `busyFor` ms after each turn, the reader is still drawing it.
+function playWheel(t, events, busyFor = 340) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const turns = [];
+  let clock = 0;
+  let busyUntil = -Infinity;
+  const { wheel, stop } = createWheelTurns((direction) => {
+    if (clock < busyUntil) return false;
+    turns.push(direction);
+    busyUntil = clock + busyFor;
+    return true;
+  });
+  for (const [gap, deltaY, deltaMode = 0, deltaX = 0] of events) {
+    t.mock.timers.tick(gap);
+    clock += gap;
+    wheel({ timeStamp: clock, deltaX, deltaY, deltaMode });
+  }
+  for (let i = 0; i < 40; i++) { t.mock.timers.tick(50); clock += 50; }
+  stop();
+  t.mock.timers.reset();
+  return turns;
+}
+const stroke = (peak = 40, sign = 1, decay = 0.94) => [
+  ...[1, 2, 3, 4, 5, 6].map((step) => [16, sign * peak * step / 6]),
+  ...Array.from({ length: 120 }, (_, i) => peak * decay ** i).filter((size) => size >= 0.5).map((size) => [16, sign * size]),
+];
+
+test("a trackpad flick turns one spread, however long it coasts", (t) => {
+  assert.deepEqual(playWheel(t, stroke()), [1]);
+  assert.deepEqual(playWheel(t, stroke(8)), [1]);
+  assert.deepEqual(playWheel(t, [[16, 2], [16, 3], [16, 3], [16, 2], [16, 1]]), [], "a nudge stays put");
+});
+
+test("each new flick turns another spread, even while the last one coasts", (t) => {
+  const first = stroke().slice(0, 18);
+  assert.deepEqual(playWheel(t, [...first, ...stroke()]), [1, 1]);
+  assert.deepEqual(playWheel(t, [...first, ...stroke().slice(0, 18), ...stroke()]), [1, 1, 1]);
+  assert.deepEqual(playWheel(t, [...first, ...stroke(40, -1)]), [1, -1], "a flick back turns back");
+});
+
+test("mouse notches and line ticks turn a spread each, queued behind the animation", (t) => {
+  assert.deepEqual(playWheel(t, Array(4).fill([120, 100])), [1, 1, 1, 1]);
+  assert.deepEqual(playWheel(t, Array(4).fill([200, 4])), [1, 1, 1, 1], "small macOS notches still turn");
+  assert.deepEqual(playWheel(t, Array(3).fill([80, 3, 1])), [1, 1, 1]);
+  assert.deepEqual(playWheel(t, [[16, 100], [16, 100], [16, 100]]), [1], "a fast spin is one gesture");
+  assert.deepEqual(playWheel(t, [[200, 100], [200, -100]]), [1, -1]);
 });
 
 test("every page carries the site icons", async () => {

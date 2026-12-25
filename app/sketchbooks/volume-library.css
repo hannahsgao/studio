@@ -1,4 +1,6 @@
 .library-page {
+  /* With the laptop header's padding inside, the page fits the window exactly. */
+  box-sizing: border-box;
   min-height: 100svh;
   overflow-x: clip;
   color: #202020;

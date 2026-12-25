@@ -40,6 +40,7 @@ export function LibraryBook({ place, open, away, pickup, warm, focus, onTurn, on
   const opened = useRef(false);
   const shownRef = useRef(false);
   const measureDesk = useRef<(() => void) | undefined>(undefined);
+  const turnPages = useRef<((event: WheelEvent) => void) | undefined>(undefined);
   const callbacks = useRef({ onClose, onShut });
   useEffect(() => { callbacks.current = { onClose, onShut }; });
   // The volume the reader last finished laying out ("failed" shows its error).
@@ -85,9 +86,11 @@ export function LibraryBook({ place, open, away, pickup, warm, focus, onTurn, on
     const stopSwipe = swipeToShelf(doc, () => callbacks.current.onClose());
     const stopPinch = keepPinchOnPaper(doc);
     const stopTail = oneSpreadPerSwipe(doc);
+    turnPages.current = stopTail.wheel;
     return () => {
       reader.current = null;
       measureDesk.current = undefined;
+      turnPages.current = undefined;
       watch.disconnect();
       zoom.disconnect();
       frame.removeAttribute("data-zooming");
@@ -120,6 +123,27 @@ export function LibraryBook({ place, open, away, pickup, warm, focus, onTurn, on
     opened.current = true;
     if (focus) reader.current?.frame.focus({ preventScroll: true });
     // `focus` belongs to this opening only.
+  }, [presented]);
+
+  // Scrolling anywhere on the page turns the open book's pages, unless that
+  // gesture can scroll the page itself (a short window, a zoomed page).
+  useEffect(() => {
+    if (!presented) return;
+    let last = -Infinity;
+    let toBook = false;
+    function wheel(event: WheelEvent) {
+      if (event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (event.timeStamp - last > 150) {
+        const root = document.documentElement;
+        const room = event.deltaY > 0 ? root.scrollHeight - root.clientHeight - scrollY : scrollY;
+        // A sliver of overflow is not worth scrolling to instead of turning.
+        toBook = Math.abs(event.deltaX) > Math.abs(event.deltaY) || room < 24;
+      }
+      last = event.timeStamp;
+      if (toBook) turnPages.current?.(event);
+    }
+    window.addEventListener("wheel", wheel, { passive: false });
+    return () => window.removeEventListener("wheel", wheel);
   }, [presented]);
 
   // Swing the cover shut, then give the book back to the shelf.
