@@ -193,13 +193,55 @@ export function oneSpreadPerSwipe(doc: Document) {
 // The reader picks the book up on a pinch over the paper (Safari gesture
 // events, or Ctrl-wheel in Chromium and Firefox). A pinch that misses the
 // paper should not zoom the whole site instead, so it is absorbed here.
+//
+// Ctrl-wheel only arrives while the fingers move, and the reader puts the book
+// down 95 ms after the last one, so pausing mid-pinch dropped it. Until the
+// pinch is over, a still pinch is kept alive with empty Ctrl-wheels. It is over
+// once the pointer moves (macOS holds the pointer still during a pinch), on a
+// click, a scroll or a key, or after HOLD ms without pinching.
+const HOLD = 1500;
+const KEEP_ALIVE = 60;
+
 export function keepPinchOnPaper(doc: Document) {
-  function wheel(event: WheelEvent) {
-    if (!event.ctrlKey || !event.cancelable) return;
-    const target = event.target as Element | null;
-    if (!target?.closest?.(".reading-space") || target.closest(".leaf, dialog")) return;
-    event.preventDefault();
+  const win = doc.defaultView;
+  let held: { target: Element; x: number; y: number; since: number } | null = null;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let safari = false;
+
+  function release() {
+    held = null;
+    clearInterval(timer);
+    timer = undefined;
   }
-  doc.addEventListener("wheel", wheel, { passive: false });
-  return () => doc.removeEventListener("wheel", wheel);
+  function keepAlive() {
+    if (!held || !held.target.isConnected || performance.now() - held.since > HOLD) { release(); return; }
+    held.target.dispatchEvent(new WheelEvent("wheel", {
+      ctrlKey: true, deltaY: 0, clientX: held.x, clientY: held.y, bubbles: true, cancelable: true, view: win,
+    }));
+  }
+
+  function wheel(event: WheelEvent) {
+    if (!event.ctrlKey) { release(); return; }
+    if (!event.isTrusted || !event.cancelable) return;
+    const target = event.target as Element | null;
+    const leaf = target?.closest?.(".leaf");
+    if (target?.closest?.(".reading-space") && !leaf && !target.closest("dialog")) event.preventDefault();
+    // Safari reports the pinch itself, release included.
+    if (!leaf || safari) return;
+    held = { target: target!, x: event.clientX, y: event.clientY, since: performance.now() };
+    if (!timer) timer = setInterval(keepAlive, KEEP_ALIVE);
+  }
+  function moved(event: PointerEvent) {
+    if (held && Math.hypot(event.clientX - held.x, event.clientY - held.y) > 2) release();
+  }
+  const controller = new AbortController();
+  const options = { capture: true, signal: controller.signal };
+  doc.addEventListener("wheel", wheel, { ...options, passive: false });
+  doc.addEventListener("pointermove", moved, options);
+  doc.addEventListener("pointerdown", release, options);
+  doc.addEventListener("keydown", release, options);
+  doc.addEventListener("gesturestart", () => { safari = true; release(); }, options);
+  doc.addEventListener("gestureend", () => { safari = false; }, options);
+  win?.addEventListener("blur", release, { signal: controller.signal });
+  return () => { controller.abort(); release(); };
 }
