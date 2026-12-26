@@ -405,8 +405,9 @@ body {
 }
 
 .blog-substack {
-  display: inline-block;
-  margin: 12px 0 0 1.15rem;
+  display: block;
+  width: fit-content;
+  margin: 12px 0 0 auto;
   color: #555;
   font-size: 14px;
   line-height: 44px;
