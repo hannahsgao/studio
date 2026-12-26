@@ -1,16 +1,25 @@
 "use client";
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { ArtworkCaption, artworkDetails } from "./artwork-caption";
 import {
   GAP_INCHES, GRID_SECTIONS, GRID_WORKS, SALON_GAP_INCHES, SECTIONS, STOOL_INCHES,
-  pixelsPerInch, wallSize, type Artwork,
+  wallBounds, wallSize, type Artwork,
 } from "./artworks";
 import { createWheelNavigation } from "./gallery-input";
 import { GalleryNavigator } from "./gallery-navigator";
 import { SiteHeader } from "./site-header";
 
 const LAST_SECTION = SECTIONS.length - 1;
+const sectionOf = (artwork: Artwork) => GRID_SECTIONS.findIndex(group => group.works.includes(artwork));
+const { span, tallest } = wallBounds(SECTIONS);
+const inches = (n: number) => `calc(var(--inch) * ${n})`;
+const wallStyle = {
+  "--row-inches": span,
+  "--tallest-inches": tallest,
+  "--studio-stool-width": inches(STOOL_INCHES.width),
+} as CSSProperties;
 
 // Laptops hang the work at physical scale ("scale") or show a grid ("editorial").
 // Phones always show the grid ("editorial").
@@ -36,6 +45,7 @@ function GridArtwork({ artwork, index, eager, onOpen }: { artwork: Artwork; inde
     >
       <button
         className="editorial-artwork-trigger"
+        data-work={artwork.src}
         type="button"
         aria-haspopup="dialog"
         aria-label={`Focus ${label(artwork)}`}
@@ -114,7 +124,11 @@ export function GalleryExplorer() {
   const [isLaptop, setIsLaptop] = useState(false);
   const [view, setView] = useState<"gallery" | "grid">("gallery");
   const [sectionIndex, setSectionIndex] = useState(0);
-  const [scale, setScale] = useState(4);
+  const [adapted, setAdapted] = useState(false);
+  const resizeAnchor = useRef<string | null>(null);
+  const focusImage = useRef<HTMLImageElement>(null);
+  const returnTransform = useRef("none");
+  const [preview, setPreview] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [focused, setFocused] = useState<Artwork | null>(null);
   const [closing, setClosing] = useState(false);
@@ -135,78 +149,102 @@ export function GalleryExplorer() {
 
   const open: Open = (artwork, button) => {
     trigger.current = button;
+    if (!onWall) setSectionIndex(sectionOf(artwork));
+    setPreview(button.querySelector("img")?.currentSrc || artwork.preview);
     setFocused(artwork);
   };
 
   function close() {
     if (closing) return;
+    // Reflowing a grid during rotation can move the original tile offscreen.
+    const tile = trigger.current;
+    if (!onWall && tile) {
+      const bounds = tile.getBoundingClientRect();
+      if (bounds.top < 64 || bounds.bottom > innerHeight) {
+        tile.scrollIntoView({ block: "center", behavior: "instant" });
+      }
+    }
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) setFocused(null);
-    else setClosing(true);
+    else {
+      // A quick second tap reverses from the current frame.
+      returnTransform.current = focusImage.current ? getComputedStyle(focusImage.current).transform : "none";
+      setClosing(true);
+    }
   }
 
-  useEffect(() => {
-    if (!closing) return;
-    const timer = setTimeout(() => {
-      setFocused(null);
-      setClosing(false);
-    }, 140);
-    return () => clearTimeout(timer);
-  }, [closing]);
+  // A width change swaps the grid and the wall. Keep the active work and
+  // dialog, including when a phone rotates while the work is open.
+  const changeLayout = useEffectEvent((laptop: boolean) => {
+    const active = document.activeElement?.getAttribute("data-work");
+    const anchor = focused ?? GRID_WORKS.find(work => work.src === active) ?? selectedArtwork ?? section.works[0];
+    resizeAnchor.current = anchor.src;
+    setAdapted(true);
+    setIsLaptop(laptop);
+    if (laptop && (focused || active)) {
+      if (anchor.gridSection) setView("grid");
+      setSectionIndex(sectionOf(anchor));
+    }
+  });
 
-  // Move focus into the focus view, and back to the artwork that opened it.
-  useEffect(() => {
-    const target = focused ? closeButton.current : trigger.current;
-    if (!target) return;
-    if (!focused) trigger.current = null;
-    const frame = requestAnimationFrame(() => target.focus({ preventScroll: true }));
-    return () => cancelAnimationFrame(frame);
-  }, [focused]);
+  useLayoutEffect(() => {
+    const media = matchMedia("(min-width: 900px) and (min-height: 480px)");
+    setIsLaptop(media.matches);
+    // Swap markup in the same frame the matching CSS switches.
+    const change = () => flushSync(() => changeLayout(media.matches));
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const src = resizeAnchor.current;
+    if (!src) return;
+    resizeAnchor.current = null;
+    const next = gallery.current?.querySelector<HTMLButtonElement>(`[data-work="${src}"]`);
+    if (next && focused) trigger.current = next;
+    if (onWall || (!focused && sectionIndex === 0)) window.scrollTo(0, 0);
+    else next?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [isLaptop, onWall, sectionIndex, focused]);
+
+  useLayoutEffect(() => {
     if (!onWall && !focused) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previous; };
   }, [onWall, focused]);
 
-  // Crossing the laptop breakpoint starts over on the first wall.
+  // Match the visible image, including bottom-aligned work in a square grid
+  // cell. Animate the transform only. A resize cancels stale coordinates.
   useLayoutEffect(() => {
-    const media = matchMedia("(min-width: 900px)");
-    let frame = 0;
-    setIsLaptop(media.matches);
-    const change = (event: MediaQueryListEvent) => {
-      setIsLaptop(event.matches);
-      setView("gallery");
-      setSectionIndex(0);
-      setSelected(null);
+    const button = trigger.current;
+    const image = focusImage.current;
+    if (!focused) {
+      button?.focus({ preventScroll: true });
       trigger.current = null;
-      setFocused(null);
-      setClosing(false);
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => gallery.current?.focus({ preventScroll: true }));
-    };
-    media.addEventListener("change", change);
-    return () => {
-      media.removeEventListener("change", change);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
+      return;
+    }
+    if (!closing) closeButton.current?.focus({ preventScroll: true });
+    if (!image || !button || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const from = button.getBoundingClientRect();
+    const to = image.getBoundingClientRect();
+    if (!to.width || !to.height || from.bottom < 0 || from.top > innerHeight) return;
 
-  useLayoutEffect(() => {
-    if (!onWall) return;
-    let frame = 0;
-    const measure = () => setScale(pixelsPerInch(SECTIONS, innerWidth, innerHeight));
-    const resize = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
-    };
-    measure();
-    addEventListener("resize", resize);
+    const ratio = Math.min(from.width / to.width, from.height / to.height);
+    const x = from.left + from.width / 2 - to.left - to.width / 2;
+    const y = (button.closest(".quiet-gallery") ? from.bottom - to.height * ratio / 2 : from.top + from.height / 2)
+      - to.top - to.height / 2;
+    const small = `translate(${x}px, ${y}px) scale(${ratio})`;
+    const motion = image.animate({ transform: closing ? [returnTransform.current, small] : [small, "none"] }, {
+      duration: closing ? 210 : 280,
+      easing: closing ? "cubic-bezier(.4,0,.22,1)" : "cubic-bezier(.2,.72,.2,1)",
+      fill: "both",
+    });
+    const cancel = () => motion.cancel();
+    window.addEventListener("resize", cancel, { once: true });
     return () => {
-      removeEventListener("resize", resize);
-      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", cancel);
+      motion.cancel();
     };
-  }, [onWall]);
+  }, [focused, closing]);
 
   const wheel = useEffectEvent((event: WheelEvent, step: ReturnType<typeof createWheelNavigation>) => {
     if (event.ctrlKey) return;
@@ -250,10 +288,8 @@ export function GalleryExplorer() {
     return () => element.removeEventListener("wheel", listener);
   }, [onWall, focused]);
 
-  const inches = (value: number) => value * scale;
-
   return (
-    <div ref={experience} className="gallery-experience" data-view={view} onClickCapture={() => setSelected(null)}>
+    <div ref={experience} className="gallery-experience" data-view={isLaptop ? view : "gallery"} data-adapted={adapted || undefined} onClickCapture={() => setSelected(null)}>
       <SiteHeader
         currentPage="gallery"
         isInert={focused !== null}
@@ -288,11 +324,13 @@ export function GalleryExplorer() {
           scale: "Artworks shown at relative scale",
           editorial: isLaptop ? "Artwork grid" : "Artwork gallery",
         }[mode]}
-        style={onWall ? { "--studio-stool-width": `${inches(STOOL_INCHES.width)}px` } as CSSProperties : undefined}
+        style={onWall ? wallStyle : undefined}
         onTouchStart={(event) => {
           const touch = event.touches[0];
-          if (onWall && touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
+          touchStart.current = onWall && event.touches.length === 1 && touch
+            ? { x: touch.clientX, y: touch.clientY } : null;
         }}
+        onTouchCancel={() => { touchStart.current = null; }}
         onTouchEnd={(event) => {
           const touch = event.changedTouches[0];
           const start = touchStart.current;
@@ -319,15 +357,20 @@ export function GalleryExplorer() {
                   aria-hidden={index !== sectionIndex}
                   inert={index !== sectionIndex}
                 >
-                  <div className="scale-gallery-wall" style={{ gap: inches(wall.salon ? SALON_GAP_INCHES : GAP_INCHES) }}>
+                  <div
+                    className="scale-gallery-wall"
+                    style={{ gap: inches(wall.salon ? SALON_GAP_INCHES : GAP_INCHES) }}
+                  >
                     {wall.works.map((artwork) => (
                       <figure
+                        data-mount={artwork.medium?.endsWith("Canvas") ? "canvas" : "paper"}
                         className={`scale-artwork${selected === artwork.src ? " scale-artwork--selected" : ""}`}
                         key={artwork.src}
                       >
                         <button
                           type="button"
                           aria-haspopup="dialog"
+                          data-work={artwork.src}
                           aria-label={`Focus ${label(artwork)}`}
                           style={{ width: inches(wallSize(artwork).width), height: inches(wallSize(artwork).height) }}
                           onFocus={() => warm(artwork)}
@@ -362,6 +405,7 @@ export function GalleryExplorer() {
               role="img"
               aria-label="Studio stool"
             >
+              <span className="stool-shadow" aria-hidden="true" />
               <img
                 src="/gallery/studio-stool-1x.webp"
                 srcSet="/gallery/studio-stool-1x.webp 1x, /gallery/studio-stool-2x.webp 2x"
@@ -398,7 +442,12 @@ export function GalleryExplorer() {
           role="dialog"
           aria-modal="true"
           aria-label={`${focused.title} focused view`}
-          onPointerDown={(event) => event.target === event.currentTarget && close()}
+          onClick={(event) => event.target === event.currentTarget && close()}
+          onAnimationEnd={(event) => {
+            if (event.target !== event.currentTarget || event.animationName !== "focus-out") return;
+            setFocused(null);
+            setClosing(false);
+          }}
           onKeyDown={(event) => {
             if (event.key !== "Escape" && event.key !== "Tab") return;
             event.preventDefault();
@@ -419,9 +468,13 @@ export function GalleryExplorer() {
               <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
-          <figure className="focused-artwork">
+          <figure className="focused-artwork" style={{
+            "--image-ratio": focused.pixels.width / focused.pixels.height,
+          } as CSSProperties}>
             <img
+              ref={focusImage}
               className="focused-artwork-image"
+              style={{ backgroundImage: `url("${preview}")` }}
               src={focused.src}
               {...focused.pixels}
               alt={`${focused.title} by Hannah Gao`}

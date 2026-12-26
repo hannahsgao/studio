@@ -46,8 +46,13 @@ html, body { background: transparent; overflow: hidden; overscroll-behavior: non
   .folio-line .step { margin: 0 10px !important; }
 }
 
-/* In the library, everything except the paper sits on the same white as About. */
-:root[data-surface="library"] { --desk: #fff; --ink: #262626; --muted: #666; --rule: #ddd; }
+/* The library host supplies its dark palette directly on the frame root. */
+:root[data-surface="library"] { --desk: var(--paper, #fff); --ink: #262626; --muted: #666; --rule: #ddd; }
+:root[data-dark], :root[data-dark] body {
+  color-scheme: dark;
+  --rule: color-mix(in srgb, var(--ink) 24%, transparent);
+  --zoom-hover: color-mix(in srgb, var(--ink) 9%, transparent);
+}
 /* The frame spans the viewport; the reader keeps to the desk inside it, and
    the paper, once picked up, may travel anywhere over the page. */
 [data-surface="library"] .reader {
@@ -72,6 +77,13 @@ html, body { background: transparent; overflow: hidden; overscroll-behavior: non
 [data-surface="library"] .in-hand .book-plane {
   filter: drop-shadow(0 2px 3px #2522201f) drop-shadow(6px 14px 16px #25222024);
 }
+[data-dark] .book-plane {
+  filter: drop-shadow(0 1px 1px #0007) drop-shadow(3px 6px 6px #0005);
+}
+[data-dark] .in-hand .book-plane {
+  filter: drop-shadow(0 2px 3px #0005) drop-shadow(6px 14px 16px #0006);
+}
+[data-dark] .reader .thumb[aria-current="page"] img { outline-color: var(--accent); }
 [data-surface="library"] .reader .rail {
   --pitch: 26px;
   max-width: min(560px, calc(100% - 24px));
@@ -120,15 +132,18 @@ html, body { background: transparent; overflow: hidden; overscroll-behavior: non
 [data-surface="library"] .prev { left: 0; }
 [data-surface="library"] .next { right: 0; }
 [data-surface="library"] .reader .step:focus-visible { opacity: 1; }
+[data-dark] .reader .step:is(:hover:enabled, :focus-visible) {
+  background: color-mix(in srgb, var(--desk) 86%, transparent);
+}
 [data-surface="library"] .sb-zoom {
-  --zoom-bg: #fff;
-  color-scheme: light;
-  color: #262626;
+  --zoom-bg: var(--desk);
+  color-scheme: inherit;
+  color: var(--ink);
   font: 13px/1.4 Arial, sans-serif;
 }
-[data-surface="library"] .sb-zoom::backdrop { background: white; }
-[data-surface="library"] .sb-zoom button:hover { background: #f5f5f5; }
-[data-surface="library"] .sb-zoom-steps::after { background: #ddd; }
+[data-surface="library"] .sb-zoom::backdrop { background: var(--desk); }
+[data-surface="library"] .sb-zoom button:hover { background: var(--zoom-hover, #f5f5f5); }
+[data-surface="library"] .sb-zoom-steps::after { background: var(--rule); }
 @media (hover: hover) {
   [data-surface="library"] .reader .step:hover:enabled { opacity: 1; }
 }

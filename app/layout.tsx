@@ -1,4 +1,6 @@
 import "./globals.css";
+import "./theme.css";
+import { restoreTheme } from "./theme";
 
 export const metadata = {
   title: "hannah gao ✶",
@@ -39,7 +41,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: restoreTheme }} />
+      </head>
       <body>{children}</body>
     </html>
   );

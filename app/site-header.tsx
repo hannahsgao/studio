@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ThemeToggle } from "./theme-toggle";
 
 type SiteHeaderProps = {
   // Omitted on pages outside the menu, such as the 404.
@@ -48,6 +49,7 @@ export function SiteHeader({
           </a>
         ))}
       </nav>
+      <ThemeToggle />
       {galleryControl && (
         <div className="site-view-control">{galleryControl}</div>
       )}

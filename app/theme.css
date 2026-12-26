@@ -1,0 +1,223 @@
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #202020;
+  --title: #333;
+  --subtle: #555;
+  --muted: #777;
+  --rule: #ccc;
+  --accent: #202020;
+  background-color: var(--paper);
+}
+
+/* Keep a full touch target around the small icon. */
+.theme-toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -13px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.site-header .theme-toggle:focus-visible { outline-offset: -6px; }
+.theme-toggle svg { opacity: .82; transition: opacity 160ms ease; }
+.theme-toggle:is(:hover, :focus-visible) svg { opacity: 1; }
+.theme-toggle .sun, [data-theme="dark"] .theme-toggle .moon { display: none; }
+[data-theme="dark"] .theme-toggle .sun { display: inline; }
+
+@media (min-width: 900px) and (min-height: 480px) {
+  .theme-toggle { grid-area: 1 / 2; justify-self: end; }
+  .theme-toggle:has(+ .site-view-control) { margin-right: 6px; }
+  .site-view-control { grid-row: 1; }
+}
+
+@media (scripting: none) {
+  .theme-toggle { display: none; }
+}
+
+/* Willow. Keep the artwork and scans in their original colors. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #201f1d;
+  --ink: #e2dfd7;
+  --title: #f1eee8;
+  --subtle: #cbc6bd;
+  --muted: #afa9a0;
+  --rule: #605c53;
+  --accent: #e2ceac;
+  --artwork-shadow: 0 1px 2px #0006, 2px 8px 22px -5px #0007, 0 22px 54px -18px #0004;
+  --wall: url("/gallery/willow-wall.webp");
+  --font-size-caption: 12px;
+
+  & ::selection { background-color: color-mix(in srgb, var(--accent) 26%, transparent); color: var(--title); }
+  & .signature-slot {
+    color: var(--title);
+  }
+  & .signature-slot::after {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 2503 / 1154;
+    transform: translateY(-50%);
+    mask: url("/signature.svg?v=0d05a844") center / contain no-repeat;
+    background-color: currentColor;
+    content: "";
+  }
+  & .signature-slot img { visibility: hidden; }
+  & .route-link { color: var(--subtle); }
+  & .route-link[aria-current], & .route-link:hover,
+  & .gallery-mode-toggle:hover { color: var(--title); }
+  & .route-link[aria-current]::before,
+  & .blog-index-list li::before,
+  & .about-list li::before { color: var(--accent); }
+  & .blog-title { color: var(--title); }
+  & .blog-copy .blog-section-number { color: var(--subtle); }
+  & :is(.blog-copy, .about-copy, .blog-index-list) a, & .blog-substack {
+    text-decoration-color: color-mix(in srgb, var(--accent) 56%, transparent);
+  }
+  & :is(.blog-copy, .about-copy, .blog-index-list) a:hover, & .blog-substack:hover {
+    color: var(--accent);
+    opacity: 1;
+    text-decoration-color: currentColor;
+  }
+  & .blog-back, & .volume-back { color: var(--subtle); }
+  & .blog-cover, & .blog-figure img { box-shadow: 0 6px 18px #0002; }
+  & .focused-artwork-overlay { background: #181715; }
+  & .focused-artwork-close:hover { color: var(--accent); opacity: 1; }
+  & .editorial-artwork-trigger { color: var(--accent); }
+  & .gallery--editorial:focus { outline: none; }
+  & .editorial-artwork-trigger:hover img, & .scale-artwork button:hover img { opacity: 1; }
+  & .quiet-gallery__grid:has(.editorial-artwork-trigger:hover) .artwork:not(:hover) .editorial-artwork-trigger {
+    opacity: .68;
+  }
+}
+
+/* Let the same window light fall behind the signature on the compact grid. */
+@media ((width < 900px) or (height < 480px)) and (prefers-contrast: no-preference) {
+  :root[data-theme="dark"] .gallery-experience[data-view="gallery"] .site-header {
+    background:
+      linear-gradient(to bottom, transparent -45%, var(--paper) 85%),
+      var(--wall) top / 100% auto no-repeat, var(--paper);
+  }
+}
+
+@media (min-width: 900px) and (min-height: 480px) {
+  :root[data-theme="dark"] {
+    & .site-window-light {
+      background: #ffe4b7;
+      mask: url("/gallery/windowlight.svg") no-repeat top left / contain;
+    }
+    & .site-header:has(.route-link[href="/gallery"]:is(:hover,:focus-visible)) .site-window-light {
+      opacity: .48;
+    }
+    & .gallery-experience[data-view="gallery"] .route-link {
+      color: var(--ink);
+      text-shadow: 0 1px 4px #0004;
+    }
+    & .gallery-experience[data-view="gallery"] .route-link:is([aria-current], :hover) { color: var(--title); }
+    & .gallery-navigator { color: var(--ink); }
+    & .gallery-navigator__bar:focus-visible { outline-color: var(--accent); }
+    & .gallery-navigator__section-title,
+    & .gallery-navigator__preview-year,
+    & .scale-artwork-title__details { color: var(--subtle); }
+    & .gallery-navigator__group--current .gallery-navigator__section-title,
+    & .gallery-navigator__group--current .gallery-navigator__tick,
+    & .gallery-navigator__bar--previewed .gallery-navigator__tick {
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    /* Project the window onto both planes at the same scale and angle. */
+    & .gallery--scale {
+      --floor-height: calc(var(--gallery-navigation-bottom) + var(--gallery-navigation-label-space) + clamp(38px, 5.4svh, 64px));
+      --projection-width: max(100vw, (100svh - var(--floor-height)) * 2);
+      background-color: #272624;
+    }
+    & .gallery-architecture__wall {
+      bottom: var(--floor-height);
+      background: #272624 var(--wall) 44% bottom / var(--projection-width) auto no-repeat;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      & .gallery-architecture__wall { animation-duration: 460ms; }
+      & .scale-gallery-track {
+        --slide-from: 10px;
+        animation-duration: 530ms;
+        animation-delay: 50ms;
+      }
+    }
+    & .gallery-architecture__wall::after {
+      mix-blend-mode: soft-light;
+      opacity: .37;
+    }
+    & .gallery-architecture__light { visibility: hidden; }
+    & .gallery-architecture::after {
+      position: absolute;
+      inset: auto 0 0;
+      height: var(--floor-height);
+      background: #272624 url("/gallery/willow-floor.webp") 44% top / var(--projection-width) 100% no-repeat;
+      box-shadow: 0 -1px 1px #0006, 0 -4px 8px #0002, inset 0 1px #ffffff06;
+      content: "";
+    }
+    & .scale-gallery-room { isolation: isolate; overflow: hidden; }
+    & .scale-artwork {
+      --depth: calc(var(--inch) * .45);
+      --dx: calc(var(--depth) * 1.5);
+      --dy: calc(var(--depth) * .72);
+      --penumbra: calc(var(--depth) * .94);
+    }
+    & .scale-artwork[data-mount="canvas"] { --depth: calc(var(--inch) * 1.12); }
+    & .scale-artwork:last-child {
+      --dx: calc(var(--depth) * .86);
+      --penumbra: calc(var(--depth) * 1.68);
+    }
+    & .scale-artwork button {
+      box-shadow:
+        -.5px -.5px 0 #ffffff30,
+        1px 1px 1px #000c,
+        1px 2px 4px #0006,
+        var(--dx) var(--dy) var(--penumbra) -1px #0008,
+        calc(var(--dx) * .7) calc(var(--dy) * .7) calc(var(--penumbra) * 2.4) -2px #0004;
+    }
+
+    /* Anchor the contact shadows to the feet and cast the silhouette along the floor. */
+    & .scale-gallery-reference img { filter: brightness(.78); }
+    & .scale-gallery-reference::before {
+      content: "";
+      position: absolute;
+      inset: -6% -20%;
+      background:
+        radial-gradient(ellipse 9% 1.6% at 20% 93.75%, #000e, transparent),
+        radial-gradient(ellipse 9% 1.6% at 79.3% 93.75%, #000e, transparent),
+        radial-gradient(ellipse 48% 6% at 50% 92%, #0008, transparent);
+    }
+    & .scale-gallery-reference::after { display: none; }
+    & .stool-shadow {
+      position: absolute;
+      inset: 0;
+      filter: blur(calc(var(--inch) * .45));
+    }
+    & .stool-shadow::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 99%;
+      transform: matrix(1, 0, -1.02, .17, 0, 0);
+      background: #000;
+      mask: url("/gallery/studio-stool-2x.webp") center / 100% 100% no-repeat;
+      opacity: .56;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-theme="dark"] .signature-slot::after { background-color: CanvasText; }
+}

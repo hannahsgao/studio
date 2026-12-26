@@ -3,9 +3,18 @@
   box-sizing: border-box;
   min-height: 100svh;
   overflow-x: clip;
-  color: #202020;
-  background: #fff;
+  color: var(--ink);
+  background-color: var(--paper);
 }
+/* A soft pool of light separates the dark cloth covers from the desk. */
+:root[data-theme="dark"] .library-page {
+  background-image: radial-gradient(ellipse 58% 52% at 52% 43%,
+    color-mix(in srgb, var(--accent) 10%, transparent), transparent);
+  --cover-shadow: drop-shadow(0 -1px 0 rgb(255 255 255 / 9%))
+    drop-shadow(0 2px 2px rgb(0 0 0 / 42%)) drop-shadow(4px 9px 7px rgb(0 0 0 / 28%));
+}
+.library-page > .site-header { background: transparent; }
+.book-error a { color: var(--accent); }
 .library-page[data-reading="true"] { touch-action: pan-x pinch-zoom; }
 html:has(.library-page[data-reading="true"]) { overscroll-behavior-y: contain; }
 .volume-library {
@@ -82,7 +91,7 @@ html:has(.library-page[data-reading="true"]) { overscroll-behavior-y: contain; }
   height: 100%;
   object-fit: contain;
   transform: rotate(var(--tilt));
-  filter: drop-shadow(0 1px 1px #342f2a36) drop-shadow(2px 5px 4px #342f2a24);
+  filter: var(--cover-shadow, drop-shadow(0 1px 1px #342f2a36) drop-shadow(2px 5px 4px #342f2a24));
   transition: transform 150ms ease-out;
   -webkit-user-drag: none;
 }
@@ -160,7 +169,7 @@ body:has(.book-frame-host--library iframe[data-zooming]) { overflow: hidden; }
   width: 100%;
   height: 100%;
   transform-origin: left center;
-  filter: drop-shadow(1px 3px 3px #302b2529);
+  filter: var(--cover-shadow, drop-shadow(1px 3px 3px #302b2529));
   backface-visibility: hidden;
   /* Closing: the cover falls shut, gathering speed until it lands. */
   transition: transform 250ms cubic-bezier(.35,.08,.75,.45), visibility 0s;

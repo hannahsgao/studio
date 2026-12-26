@@ -27,8 +27,8 @@ html {
 body {
   min-height: 100%;
   margin: 0;
-  background: #fff;
-  color: #202020;
+  background: var(--paper);
+  color: var(--ink);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -51,7 +51,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: var(--header-block-padding) var(--page-gutter);
-  background: #fff;
+  background: var(--paper);
   font-size: var(--font-size-ui);
   line-height: var(--line-height-ui);
   letter-spacing: 0.04em;
@@ -282,7 +282,7 @@ body {
 
 .blog-dek {
   margin: 14px 0 0;
-  color: #555;
+  color: var(--subtle);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
@@ -290,7 +290,7 @@ body {
 .blog-subtitle,
 .blog-index-list time,
 .blog-copy .blog-section-number {
-  color: #777;
+  color: var(--muted);
   font-size: var(--font-size-ui);
   line-height: var(--line-height-ui);
   letter-spacing: 0.04em;
@@ -314,7 +314,7 @@ body {
 .blog-copy blockquote {
   margin: 0;
   padding-left: 1em;
-  border-left: 2px solid #ccc;
+  border-left: 2px solid var(--rule);
 }
 
 .blog-copy sup {
@@ -330,8 +330,8 @@ body {
   gap: 0.75em;
   margin: 1em 0 0;
   padding: 1.5em 0 0;
-  border-top: 1px solid #ccc;
-  color: #555;
+  border-top: 1px solid var(--rule);
+  color: var(--subtle);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
@@ -408,7 +408,7 @@ body {
   display: block;
   width: fit-content;
   margin: 12px 0 0 auto;
-  color: #555;
+  color: var(--subtle);
   font-size: 14px;
   line-height: 44px;
 }
@@ -434,7 +434,7 @@ body {
 
 .gallery--editorial,
 .gallery--grid {
-  background: #fff;
+  background: var(--paper);
   isolation: isolate;
 }
 
@@ -485,7 +485,7 @@ body {
 
 .quiet-gallery__count {
   margin-left: 6px;
-  color: #777;
+  color: var(--muted);
 }
 
 .quiet-gallery__grid {
@@ -582,11 +582,11 @@ body {
 .artwork-details :is(h2, p) {
   margin: 0;
   font: inherit;
-  color: #777;
+  color: var(--muted);
 }
 
 .artwork-details h2 {
-  color: #333;
+  color: var(--title);
   font-size: var(--font-size-artwork-title);
 }
 
@@ -596,21 +596,37 @@ body {
   inset: 0;
   display: grid;
   box-sizing: border-box;
-  padding: clamp(72px, 9vh, 112px) var(--page-gutter) clamp(42px, 6vh, 72px);
-  background: #fff;
+  --top-space: max(clamp(64px, 8svh, 100px), env(safe-area-inset-top) + 48px);
+  --bottom-space: max(clamp(26px, 4svh, 60px), env(safe-area-inset-bottom) + 12px);
+  --edge-space: max(var(--page-gutter), env(safe-area-inset-left), env(safe-area-inset-right));
+  padding: var(--top-space) var(--edge-space) var(--bottom-space);
+  overscroll-behavior: contain;
+  background: var(--paper);
   place-items: center;
-  animation: fade-in 140ms var(--ease-out) both;
+  animation: fade-in 230ms var(--ease-out) both;
 }
 
 .focused-artwork-overlay--closing {
-  animation: fade-out 140ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: focus-out 210ms cubic-bezier(.4,0,.55,1) both;
+}
+
+@keyframes focus-out {
+  to { opacity: 0; }
+}
+
+.focused-artwork-overlay:not(.focused-artwork-overlay--closing) .artwork-details {
+  animation: fade-in 145ms ease-out 120ms both;
+}
+
+.focused-artwork-overlay--closing .artwork-details {
+  opacity: 0;
 }
 
 .focused-artwork-close {
   position: fixed;
   z-index: 31;
-  top: var(--header-block-padding);
-  right: var(--page-gutter);
+  top: max(env(safe-area-inset-top), var(--header-block-padding));
+  right: var(--edge-space);
   min-width: 44px;
   height: var(--header-content-height);
   padding: 0;
@@ -644,33 +660,52 @@ body {
 }
 
 .focused-artwork {
-  display: grid;
-  max-width: min(92vw, 1800px);
-  max-height: calc(100svh - clamp(114px, 15vh, 184px));
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: clamp(14px, 1.6vw, 22px);
+  --caption-gap: clamp(12px, 1.6vw, 20px);
+  --max-image-height: calc(100svh - var(--top-space) - var(--bottom-space) - var(--caption-gap) - 48px);
+  --fit-width: min(100%, 1800px, var(--max-image-height) * var(--image-ratio));
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--caption-gap);
   margin: 0;
   align-items: center;
-  justify-items: center;
+  pointer-events: none;
 }
 
 .focused-artwork-image {
   display: block;
-  width: auto; /* beat the width attribute so max-height can shrink it */
-  max-width: 100%;
+  width: var(--fit-width);
   height: auto;
-  max-height: 82svh;
+  aspect-ratio: var(--image-ratio);
+  background: center / contain no-repeat;
   object-fit: contain;
   box-shadow: var(--artwork-shadow);
+  pointer-events: auto;
 }
 
 .focused-artwork .artwork-details {
-  width: 100%;
+  /* Align to the painted edge, even on portraits narrower than their title. */
+  align-self: flex-start;
+  margin-inline-start: calc((100% - var(--fit-width)) / 2);
+  width: max-content;
+  max-width: calc((100% + var(--fit-width)) / 2);
+  pointer-events: auto;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .focused-artwork-overlay {
+    --top-space: max(12px, env(safe-area-inset-top));
+    --bottom-space: max(8px, env(safe-area-inset-bottom));
+    --edge-space: max(60px, env(safe-area-inset-left) + 48px, env(safe-area-inset-right) + 48px);
+  }
+  .focused-artwork { --caption-gap: 9px; }
+  .focused-artwork-close { top: max(4px, env(safe-area-inset-top)); }
 }
 
 /* ---- Phones: one row of section links; one column, or a packed two-column grid */
 
-@media (max-width: 899px) {
+@media (width < 900px), (height < 480px) {
   .site-navigation {
     order: 3;
     flex: 1 0 100%;
@@ -701,8 +736,8 @@ body {
      scrolls, and the signature scrolls away. */
   .gallery-experience[data-view="gallery"] > .site-header {
     position: sticky;
-    top: calc(-1 * (var(--header-block-padding) + var(--header-content-height)));
-    background: #fff;
+    top: calc(env(safe-area-inset-top) - var(--header-block-padding) - var(--header-content-height));
+    background: var(--paper);
     pointer-events: auto;
   }
 
@@ -720,13 +755,8 @@ body {
     }
   }
 
-  .focused-artwork {
-    width: 100%;
-    max-width: 100%;
-  }
-
   .focused-artwork-close {
-    right: calc(var(--page-gutter) - 14px);
+    right: max(env(safe-area-inset-right), var(--page-gutter) - 14px);
   }
 
   .focused-artwork-close__word {
@@ -739,6 +769,10 @@ body {
 }
 
 @media (max-width: 560px) {
+  .site-navigation {
+    justify-content: space-between;
+    gap: 14px;
+  }
   .about-copy {
     margin-top: 36px;
     gap: 24px;
@@ -747,13 +781,27 @@ body {
 
 /* ---- Laptops: the grid as rows, and the work hung at physical scale */
 
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-height: 480px) {
   .gallery--editorial {
     position: relative;
     outline: none;
   }
 
+  /* Give the room time to mount before showing the fallback grid. */
+  @media (scripting: enabled) {
+    .gallery-experience[data-view="gallery"] > .gallery--editorial {
+      animation: fade-in 160ms ease 350ms backwards;
+    }
+  }
+
   .gallery--scale {
+    /* The whole wall responds in a single layout pass, including the stool,
+       the shadows and the spaces between pieces. */
+    --wall-gutter: clamp(52px, 6vw, 84px);
+    --inch: clamp(1px, min(
+      (100vw - var(--wall-gutter) * 2 - 28px) / var(--row-inches),
+      (100svh - 280px) / var(--tallest-inches)
+    ), 8px);
     position: relative;
     height: 100svh;
     overflow: hidden;
@@ -838,7 +886,7 @@ body {
     display: flex;
     box-sizing: border-box;
     flex: 0 0 100%;
-    padding: calc(var(--header-height) - var(--header-block-padding) + 40px) clamp(52px, 6vw, 84px) 126px
+    padding: calc(var(--header-height) - var(--header-block-padding) + 40px) var(--wall-gutter) 126px
       calc(var(--page-gutter) + var(--studio-stool-width) + 28px);
     align-items: center;
     justify-content: center;
@@ -896,7 +944,7 @@ body {
   }
 
   .scale-artwork button:focus-visible {
-    outline: 1px solid #202020;
+    outline: 1px solid var(--ink);
     outline-offset: 7px;
   }
 
@@ -909,7 +957,7 @@ body {
     display: grid;
     width: max-content;
     max-width: min(220px, 24vw);
-    color: #333;
+    color: var(--title);
     font-size: var(--font-size-artwork-title);
     line-height: 1.25;
     justify-items: center;
@@ -935,7 +983,7 @@ body {
   }
 
   .scale-artwork-title__details {
-    color: #777;
+    color: var(--muted);
     font-size: var(--font-size-caption);
   }
 
@@ -1141,7 +1189,7 @@ body {
 
 /* ---- Laptops: the header becomes a sidebar that holds still between pages */
 
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-height: 480px) {
   .site-header {
     position: absolute;
     z-index: 10;
@@ -1193,7 +1241,7 @@ body {
     z-index: -1;
     inset: 0 0 auto;
     height: var(--header-height);
-    background: linear-gradient(#fff 70%, #fff0);
+    background: linear-gradient(var(--paper) 70%, transparent);
     content: "";
   }
 
@@ -1230,6 +1278,14 @@ body {
   }
 }
 
+/* A phone view is a different layout of the same gallery. Don't replay
+   the entrance motion when the viewport crosses a breakpoint. */
+.gallery-experience[data-adapted] :is(.gallery, .gallery-grid .artwork,
+  .scale-gallery-track, .gallery-architecture, .gallery-architecture__wall,
+  .gallery-architecture__light) {
+  animation: none;
+}
+
 /* ---- Motion */
 
 /* Moving between pages is instant; only the gallery wall animates its arrival. */
@@ -1241,9 +1297,9 @@ body {
 }
 
 /* Arriving at the wall: the room fades up, the light settles, the work hangs. */
-@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 900px) and (min-height: 480px) and (prefers-reduced-motion: no-preference) {
   .gallery--scale {
-    animation: from-white 900ms ease both;
+    animation: from-paper 900ms ease both;
   }
 
   .gallery--scale .gallery-architecture__wall {
@@ -1281,8 +1337,8 @@ body {
   to { opacity: 0; }
 }
 
-@keyframes from-white {
-  from { background-color: #fff; }
+@keyframes from-paper {
+  from { background-color: var(--paper); }
 }
 
 @keyframes slide-in {

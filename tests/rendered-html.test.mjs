@@ -6,6 +6,8 @@ import {
   pixelsPerInch, wallSize,
 } from "../app/artworks.ts";
 import { createWheelNavigation } from "../app/gallery-input.ts";
+import { restoreTheme, themePreference } from "../app/theme.ts";
+import { runInNewContext } from "node:vm";
 
 import { createWheelTurns, oneSpreadPerSwipe } from "../app/sketchbooks/library-gestures.ts";
 
@@ -41,7 +43,23 @@ function assertNavigation(html, current) {
   ].map(([id, href, label]) => ({ href, label, current: id === current ? "page" : undefined })));
   const toggle = /<div class="site-view-control"><button[^>]*class="gallery-mode-toggle"[^>]*>grid<\/button><\/div>/;
   assert.equal(toggle.test(html), current === "gallery", "only the gallery has the grid switch");
+  assert.equal(html.match(/<button[^>]+aria-label="Switch to dark mode"/g)?.length, 1);
 }
+
+test("the site starts light and restores only a saved dark preference before rendering", async () => {
+  const html = await page("/");
+  assert.match(html, /<html[^>]*data-theme="light"/);
+  assert.ok(html.split("</head>")[0].includes(restoreTheme));
+  for (const value of [null, "dark", "light", "unknown", "blocked"]) {
+    const dataset = { theme: "light" };
+    const localStorage = { getItem(key) {
+      if (value === "blocked") throw new Error("Storage disabled");
+      return key === themePreference ? value : null;
+    } };
+    runInNewContext(restoreTheme, { document: { documentElement: { dataset } }, localStorage });
+    assert.equal(dataset.theme, value === "dark" ? "dark" : "light");
+  }
+});
 
 test("the front door is the about page, also at /about", async () => {
   for (const path of ["/", "/about"]) {
@@ -107,7 +125,8 @@ test("every image the site references exists", () => {
   const files = [...WALL_WORKS, ...GRID_ONLY].flatMap((work) => [work.src, work.preview, work.scale]);
   files.push(ABOUT_PHOTO.src, "/artwork/studio-pic-1000.webp", "/artwork/studio-pic-2000.webp",
     "/sketchbooks/covers/minimole-800.webp", "/sketchbooks/covers/s1-800.webp", "/sketchbooks/covers/s2-800.webp", "/gallery/studio-stool-1x.webp", "/gallery/studio-stool-2x.webp",
-    "/gallery/plaster-grain.webp", "/gallery/windowlight.svg", "/blog/thalassophilia.webp",
+    "/gallery/plaster-grain.webp", "/gallery/windowlight.svg", "/gallery/willow-wall.webp",
+    "/gallery/willow-floor.webp", "/blog/thalassophilia.webp",
     "/blog/good-luck-automating.jpg", "/signature.svg");
   for (const src of files) {
     assert.ok(publicFile(src), `${src} is missing`);

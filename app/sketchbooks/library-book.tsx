@@ -81,6 +81,22 @@ export function LibraryBook({ place, open, away, pickup, warm, focus, onTurn, on
 
     const zoom = new MutationObserver(() => frame.toggleAttribute("data-zooming", doc.documentElement.classList.contains("sb-zoom-open")));
     zoom.observe(doc.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+    // CSS properties don't cross the frame boundary. Update the controls
+    // in place so switching palettes never reloads the open spread.
+    const host = document.documentElement;
+    const syncPalette = () => {
+      const dark = host.dataset.theme === "dark";
+      const colors = getComputedStyle(host);
+      doc.documentElement.toggleAttribute("data-dark", dark);
+      for (const name of ["--paper", "--ink", "--muted", "--accent"]) {
+        doc.documentElement.style.setProperty(name, dark ? colors.getPropertyValue(name) : "");
+      }
+    };
+    const palette = new MutationObserver(syncPalette);
+    palette.observe(host, { attributes: true, attributeFilter: ["data-theme"] });
+    syncPalette();
+
     const surface = bookSurface(frame, doc);
     measureDesk.current = surface.measure;
     const stopSwipe = swipeToShelf(doc, () => callbacks.current.onClose());
@@ -93,6 +109,7 @@ export function LibraryBook({ place, open, away, pickup, warm, focus, onTurn, on
       turnPages.current = undefined;
       watch.disconnect();
       zoom.disconnect();
+      palette.disconnect();
       frame.removeAttribute("data-zooming");
       surface();
       stopSwipe();

@@ -115,15 +115,20 @@ export function wallSize(artwork: Artwork) {
   return artwork.wall ?? { width: artwork.width ?? 12, height: artwork.height ?? 16 };
 }
 
-/** The largest scale at which every wall fits the viewport, beside the stool. */
-export function pixelsPerInch(sections: Section[], width: number, height: number) {
-  const gutter = Math.max(52, Math.min(84, width * 0.06));
+/** Shared measurements for the CSS scale and the layout tests. */
+export function wallBounds(sections: Section[]) {
   const widestRow = Math.max(1, ...sections.filter((section) => !section.salon).map((section) =>
     section.works.reduce((sum, work) => sum + wallSize(work).width, 0) + GAP_INCHES * (section.works.length - 1)));
   const tallest = Math.max(1, ...sections.flatMap((section) => section.works.map((work) => wallSize(work).height)));
+  return { span: widestRow + STOOL_INCHES.width, tallest };
+}
+
+export function pixelsPerInch(sections: Section[], width: number, height: number) {
+  const { span, tallest } = wallBounds(sections);
+  const gutter = Math.max(52, Math.min(84, width * 0.06));
   return Math.max(1, Math.min(
     8,
-    (width - gutter * 2 - 28) / (widestRow + STOOL_INCHES.width),
+    (width - gutter * 2 - 28) / span,
     Math.max(1, height - 280) / tallest,
   ));
 }
