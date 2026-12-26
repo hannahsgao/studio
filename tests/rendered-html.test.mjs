@@ -106,7 +106,7 @@ test("walls keep their order and works; Bastion stays grid-only", () => {
 test("every image the site references exists", () => {
   const files = [...WALL_WORKS, ...GRID_ONLY].flatMap((work) => [work.src, work.preview, work.scale]);
   files.push(ABOUT_PHOTO.src, "/artwork/studio-pic-1000.webp", "/artwork/studio-pic-2000.webp",
-    "/sketchbooks/covers/minimole-480.webp", "/sketchbooks/covers/s1-480.webp", "/sketchbooks/covers/s2-480.webp", "/gallery/studio-stool-1x.webp", "/gallery/studio-stool-2x.webp",
+    "/sketchbooks/covers/minimole-800.webp", "/sketchbooks/covers/s1-800.webp", "/sketchbooks/covers/s2-800.webp", "/gallery/studio-stool-1x.webp", "/gallery/studio-stool-2x.webp",
     "/gallery/plaster-grain.webp", "/gallery/windowlight.svg", "/blog/thalassophilia.webp",
     "/blog/good-luck-automating.jpg", "/signature.svg");
   for (const src of files) {
@@ -347,6 +347,10 @@ test("sketchbooks opens on three closed covers that remember their spread", asyn
     const html = await page(path);
     assert.match(html, /<nav[^>]+aria-label="Sketchbook volumes"/);
     for (const id of ["minimole", "s1", "s2"]) {
+      const cover = `/sketchbooks/covers/${id}-800.webp`;
+      assert.ok(html.includes(`src="${cover}"`));
+      const webp = readFileSync(new URL(`../public${cover}`, import.meta.url));
+      assert.ok(webp.includes("ALPH"), `${id} should keep its transparent edges`);
       assert.ok(html.includes(`href="/sketchbooks?book=${id}&amp;page=${id === "s1" ? s1Page : 2}#open"`));
     }
     assert.doesNotMatch(html, /<iframe\b|class="volume-back"/);

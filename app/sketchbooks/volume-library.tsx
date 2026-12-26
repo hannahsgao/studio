@@ -202,7 +202,7 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
                   onFocus={() => reachFor(next)}
                 >
                   <span className="volume-cover" style={{ aspectRatio: `${volume.cover.width} / ${volume.cover.height}` }}>
-                    <img {...volume.cover} sizes="(max-width: 600px) 30vw, 230px" alt="" draggable="false" />
+                    <img {...volume.cover} alt="" draggable="false" />
                   </span>
                   <span className="volume-name">{volume.title}</span>
                 </a>
