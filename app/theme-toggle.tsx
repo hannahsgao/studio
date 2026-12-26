@@ -28,12 +28,23 @@ export function ThemeToggle() {
   const label = dark ? "Switch to light mode" : "Switch to dark mode";
   return (
     <button className="theme-toggle" type="button" onClick={toggle} aria-label={label} title={label}>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-        strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path className="moon" d="M20.5 14.1A9 9 0 0 1 9.9 3.5 8.85 8.85 0 1 0 20.5 14.1Z" />
-        <g className="sun">
-          <circle cx="12" cy="12" r="4.25" />
-          <path d="M12 1.75V4m0 16v2.25M1.75 12H4m16 0h2.25M4.75 4.75l1.6 1.6m11.3 11.3 1.6 1.6m0-14.5-1.6 1.6m-11.3 11.3-1.6 1.6" />
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        <defs>
+          <mask id="theme-eclipse" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+            <rect width="24" height="24" fill="white" />
+            <circle className="eclipse" cx="16" cy="8" r="9" fill="black" />
+          </mask>
+        </defs>
+        <g className="rays" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round">
+          <path d="M12 1.4v3M12 19.6v3M1.4 12h3M19.6 12h3" />
+          <path d="m5.05 5.05 1.48 1.48m10.94 10.94 1.48 1.48m0-13.9-1.48 1.48M6.53 17.47l-1.48 1.48" />
+        </g>
+        <g mask="url(#theme-eclipse)">
+          <circle className="orb" cx="12" cy="12" r="9.25" />
+        </g>
+        <g className="starlight">
+          <path d="M16.4 1.7Q16.9 5.5 20 6Q16.9 6.5 16.4 10.3Q15.9 6.5 12.8 6Q15.9 5.5 16.4 1.7Z" />
+          <circle cx="20.6" cy="10.8" r="1" />
         </g>
       </svg>
     </button>

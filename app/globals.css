@@ -1242,7 +1242,8 @@ body {
     z-index: -1;
     inset: 0 0 auto;
     height: var(--header-height);
-    background: linear-gradient(var(--paper) 70%, transparent);
+    background-color: var(--paper);
+    mask-image: linear-gradient(black 70%, transparent);
     content: "";
   }
 
@@ -1300,11 +1301,11 @@ body {
 /* Arriving at the wall: the room fades up, the light settles, the work hangs. */
 @media (min-width: 900px) and (min-height: 480px) and (prefers-reduced-motion: no-preference) {
   .gallery--scale {
-    animation: from-paper 900ms ease both;
+    animation: from-paper 600ms ease both;
   }
 
-  .gallery--scale .gallery-architecture__wall {
-    animation: fade-in 900ms ease both;
+  .gallery--scale .gallery-architecture {
+    animation: fade-in 600ms ease both;
   }
 
   .gallery--scale .gallery-architecture__light {
@@ -1313,8 +1314,8 @@ body {
   }
 
   .gallery--scale .scale-gallery-track {
-    animation: slide-in 1000ms var(--ease-out) 250ms both;
-    --slide-from: 32px;
+    animation: slide-in 620ms var(--ease-out) 75ms both;
+    --slide-from: 14px;
   }
 }
 

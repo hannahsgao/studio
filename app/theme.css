@@ -7,6 +7,8 @@
   --muted: #777;
   --rule: #ccc;
   --accent: #202020;
+  --willow: 0;
+  --wall: url("/gallery/willow-wall.webp");
   background-color: var(--paper);
 }
 
@@ -28,10 +30,33 @@
 }
 
 .site-header .theme-toggle:focus-visible { outline-offset: -6px; }
-.theme-toggle svg { opacity: .82; transition: opacity 160ms ease; }
+/* The same disc becomes a sun as the crescent cutout moves away. */
+.theme-toggle svg { opacity: .87; }
 .theme-toggle:is(:hover, :focus-visible) svg { opacity: 1; }
-.theme-toggle .sun, [data-theme="dark"] .theme-toggle .moon { display: none; }
-[data-theme="dark"] .theme-toggle .sun { display: inline; }
+.theme-toggle :is(.orb, .rays, .starlight) {
+  transform-box: view-box;
+  transform-origin: center;
+}
+.theme-toggle .starlight { transform-origin: 16.4px 6px; }
+.theme-toggle .rays { opacity: 0; transform: rotate(-36deg) scale(.83); }
+:root[data-theme="dark"] .theme-toggle {
+  color: var(--accent);
+  & .orb { transform: scale(.52); }
+  & .eclipse { transform: translate(10px, -10px); }
+  & .starlight { opacity: 0; transform: rotate(50deg) scale(.1); }
+  & .rays { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-toggle svg { transition: opacity 160ms ease; }
+  .theme-toggle .orb { transition: transform 490ms cubic-bezier(.42, 0, .16, 1); }
+  .theme-toggle .eclipse { transition: transform 530ms cubic-bezier(.42, 0, .28, 1); }
+  .theme-toggle :is(.rays, .starlight) {
+    transition: transform 390ms cubic-bezier(.25, .8, .25, 1), opacity 170ms ease;
+  }
+  :root[data-theme="light"] .theme-toggle .starlight { transition-delay: 115ms; }
+  :root[data-theme="dark"] .theme-toggle .rays { transition-delay: 125ms, 185ms; }
+}
 
 @media (min-width: 900px) and (min-height: 480px) {
   .theme-toggle { grid-area: 1 / 2; justify-self: end; }
@@ -53,25 +78,10 @@
   --rule: #605c53;
   --accent: #e2ceac;
   --artwork-shadow: 0 1px 2px #0006, 2px 8px 22px -5px #0007, 0 22px 54px -18px #0004;
-  --wall: url("/gallery/willow-wall.webp");
+  --willow: 1;
   --font-size-caption: 12px;
 
   & ::selection { background-color: color-mix(in srgb, var(--accent) 26%, transparent); color: var(--title); }
-  & .signature-slot {
-    color: var(--title);
-  }
-  & .signature-slot::after {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 100%;
-    aspect-ratio: 2503 / 1154;
-    transform: translateY(-50%);
-    mask: url("/signature.svg?v=0d05a844") center / contain no-repeat;
-    background-color: currentColor;
-    content: "";
-  }
-  & .signature-slot img { visibility: hidden; }
   & .route-link { color: var(--subtle); }
   & .route-link[aria-current], & .route-link:hover,
   & .gallery-mode-toggle:hover { color: var(--title); }
@@ -100,12 +110,31 @@
   }
 }
 
-/* Let the same window light fall behind the signature on the compact grid. */
+/* The same signature changes ink without swapping images. */
+.signature-slot::after {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 2503 / 1154;
+  transform: translateY(-50%);
+  mask: url("/signature.svg?v=0d05a844") center / contain no-repeat;
+  background-color: #000;
+  content: "";
+}
+.signature-slot img { visibility: hidden; }
+:root[data-theme="dark"] .signature-slot::after { background-color: var(--title); }
+
 @media ((width < 900px) or (height < 480px)) and (prefers-contrast: no-preference) {
-  :root[data-theme="dark"] .gallery-experience[data-view="gallery"] .site-header {
-    background:
-      linear-gradient(to bottom, transparent -45%, var(--paper) 85%),
-      var(--wall) top / 100% auto no-repeat, var(--paper);
+  .gallery-experience .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to bottom, transparent -45%, #201f1d 85%),
+      var(--wall) top / 100% auto no-repeat, #201f1d;
+    opacity: var(--willow);
+    pointer-events: none;
   }
 }
 
@@ -135,38 +164,6 @@
       opacity: 1;
     }
 
-    /* Project the window onto both planes at the same scale and angle. */
-    & .gallery--scale {
-      --floor-height: calc(var(--gallery-navigation-bottom) + var(--gallery-navigation-label-space) + clamp(38px, 5.4svh, 64px));
-      --projection-width: max(100vw, (100svh - var(--floor-height)) * 2);
-      background-color: #272624;
-    }
-    & .gallery-architecture__wall {
-      bottom: var(--floor-height);
-      background: #272624 var(--wall) 44% bottom / var(--projection-width) auto no-repeat;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      & .gallery-architecture__wall { animation-duration: 460ms; }
-      & .scale-gallery-track {
-        --slide-from: 10px;
-        animation-duration: 530ms;
-        animation-delay: 50ms;
-      }
-    }
-    & .gallery-architecture__wall::after {
-      mix-blend-mode: soft-light;
-      opacity: .37;
-    }
-    & .gallery-architecture__light { visibility: hidden; }
-    & .gallery-architecture::after {
-      position: absolute;
-      inset: auto 0 0;
-      height: var(--floor-height);
-      background: #272624 url("/gallery/willow-floor.webp") 44% top / var(--projection-width) 100% no-repeat;
-      box-shadow: 0 -1px 1px #0006, 0 -4px 8px #0002, inset 0 1px #ffffff06;
-      content: "";
-    }
-    & .scale-gallery-room { isolation: isolate; overflow: hidden; }
     & .scale-artwork {
       --depth: calc(var(--inch) * .45);
       --dx: calc(var(--depth) * 1.5);
@@ -186,37 +183,108 @@
         var(--dx) var(--dy) var(--penumbra) -1px #0008,
         calc(var(--dx) * .7) calc(var(--dy) * .7) calc(var(--penumbra) * 2.4) -2px #0004;
     }
+  }
 
-    /* Anchor the contact shadows to the feet and cast the silhouette along the floor. */
-    & .scale-gallery-reference img { filter: brightness(.78); }
-    & .scale-gallery-reference::before {
-      content: "";
-      position: absolute;
-      inset: -6% -20%;
-      background:
-        radial-gradient(ellipse 9% 1.6% at 20% 93.75%, #000e, transparent),
-        radial-gradient(ellipse 9% 1.6% at 79.3% 93.75%, #000e, transparent),
-        radial-gradient(ellipse 48% 6% at 50% 92%, #0008, transparent);
-    }
-    & .scale-gallery-reference::after { display: none; }
-    & .stool-shadow {
-      position: absolute;
-      inset: 0;
-      filter: blur(calc(var(--inch) * .45));
-    }
-    & .stool-shadow::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      transform-origin: 50% 99%;
-      transform: matrix(1, 0, -1.02, .17, 0, 0);
-      background: #000;
-      mask: url("/gallery/studio-stool-2x.webp") center / 100% 100% no-repeat;
-      opacity: .56;
-    }
+  /* Keep the two light sources mounted behind the paintings. One opacity
+     change blends the window, its reflection and the floor at the same rate. */
+  .gallery-architecture__willow {
+    --floor-height: calc(var(--gallery-navigation-bottom) + var(--gallery-navigation-label-space) + clamp(38px, 5.4svh, 64px));
+    --projection-width: max(100vw, (100svh - var(--floor-height)) * 2);
+    position: absolute;
+    inset: 0 0 var(--floor-height);
+    background: #272624 var(--wall) 44% bottom / var(--projection-width) auto no-repeat;
+    isolation: isolate;
+    opacity: var(--willow);
+  }
+  .gallery-architecture__willow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("/gallery/plaster-grain.webp") 0 0 / 128px 128px;
+    mix-blend-mode: soft-light;
+    opacity: .37;
+  }
+  .gallery-architecture__willow::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--floor-height);
+    background: #272624 url("/gallery/willow-floor.webp") 44% top / var(--projection-width) 100% no-repeat;
+    box-shadow: 0 -1px 1px #0006, 0 -4px 8px #0002, inset 0 1px #ffffff06;
+  }
+  .scale-gallery-room { isolation: isolate; overflow: hidden; }
+
+  /* Let the stool's two shadows trade places with the window light. */
+  :root[data-theme="dark"] .scale-gallery-reference img { filter: brightness(.78); }
+  .scale-gallery-reference::before {
+    content: "";
+    position: absolute;
+    inset: -6% -20%;
+    opacity: var(--willow);
+    background:
+      radial-gradient(ellipse 9% 1.6% at 20% 93.75%, #000e, transparent),
+      radial-gradient(ellipse 9% 1.6% at 79.3% 93.75%, #000e, transparent),
+      radial-gradient(ellipse 48% 6% at 50% 92%, #0008, transparent);
+  }
+  .scale-gallery-reference::after { opacity: calc(1 - var(--willow)); }
+  .stool-shadow {
+    position: absolute;
+    inset: 0;
+    opacity: var(--willow);
+    filter: blur(calc(var(--inch) * .45));
+  }
+  .stool-shadow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 99%;
+    transform: matrix(1, 0, -1.02, .17, 0, 0);
+    background: #000;
+    mask: url("/gallery/studio-stool-2x.webp") center / 100% 100% no-repeat;
+    opacity: .56;
   }
 }
 
+/* Animate painted surfaces, leaving layout, the artwork and the theme
+   variables used by the embedded sketchbook reader untouched. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --wash: 440ms cubic-bezier(.38, 0, .24, 1);
+    --ink-fade: 340ms cubic-bezier(.78, 0, .22, 1);
+  }
+  :root, body, .library-page, .site-header, .gallery--editorial, .focused-artwork-overlay {
+    transition: background-color var(--wash), color var(--ink-fade);
+  }
+  .signature-slot::after { transition: background-color var(--ink-fade); }
+  .gallery-experience .site-header::before { transition: background-color var(--wash), opacity var(--wash); }
+  .site-header :is(.theme-toggle, .route-link), .route-link::before,
+  .gallery-navigator, .gallery-navigator__section-title, .gallery-navigator__preview-year,
+  .artwork-details :is(h2, p), .quiet-gallery__count,
+  .blog-title, .blog-dek, .blog-subtitle, .blog-index-list time,
+  .blog-copy .blog-section-number, .blog-footnotes, .blog-back, .volume-back {
+    transition: color var(--ink-fade);
+  }
+  .blog-substack { transition: color var(--ink-fade), opacity 160ms ease; }
+
+  @media (min-width: 900px) and (min-height: 480px) {
+    .gallery-experience[data-view="gallery"] {
+      color: var(--ink);
+      transition: color var(--ink-fade);
+      --wash: 600ms cubic-bezier(.38, 0, .24, 1);
+      --ink-fade: 465ms cubic-bezier(.78, 0, .22, 1);
+    }
+    .gallery-architecture__willow, .stool-shadow,
+    .scale-gallery-reference::before, .scale-gallery-reference::after { transition: opacity var(--wash); }
+    .scale-gallery-reference img { transition: filter var(--wash); }
+    .scale-gallery-room[aria-hidden="false"] .scale-artwork button { transition: box-shadow var(--wash); }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .gallery-architecture__willow::before { display: none; }
+}
+
 @media (forced-colors: active) {
-  :root[data-theme="dark"] .signature-slot::after { background-color: CanvasText; }
+  .theme-toggle mask { forced-color-adjust: none; }
+  .signature-slot::after, :root[data-theme="dark"] .signature-slot::after { background-color: CanvasText; }
 }

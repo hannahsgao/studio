@@ -345,6 +345,7 @@ export function GalleryExplorer() {
             <div className="gallery-architecture" aria-hidden="true">
               <div className="gallery-architecture__wall" />
               <div className="gallery-architecture__light" />
+              <div className="gallery-architecture__willow" />
             </div>
 
             <div className="scale-gallery-track" style={{ transform: `translateX(${-sectionIndex * 100}%)` }}>
