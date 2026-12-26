@@ -1226,8 +1226,9 @@ body {
   }
 
   .site-view-control {
-    grid-column: 3;
-    margin-left: 0;
+    grid-area: 1 / 2;
+    justify-self: end;
+    margin: 0 6px 0 0;
   }
 
   /* The grid scrolls under a sidebar that stays, with its view switch, and

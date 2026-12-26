@@ -35,8 +35,7 @@
 
 @media (min-width: 900px) and (min-height: 480px) {
   .theme-toggle { grid-area: 1 / 2; justify-self: end; }
-  .theme-toggle:has(+ .site-view-control) { margin-right: 6px; }
-  .site-view-control { grid-row: 1; }
+  .site-view-control + .theme-toggle { grid-column: 3; }
 }
 
 @media (scripting: none) {

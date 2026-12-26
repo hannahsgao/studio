@@ -49,10 +49,10 @@ export function SiteHeader({
           </a>
         ))}
       </nav>
-      <ThemeToggle />
       {galleryControl && (
         <div className="site-view-control">{galleryControl}</div>
       )}
+      <ThemeToggle />
     </header>
   );
 }

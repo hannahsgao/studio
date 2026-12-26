@@ -81,6 +81,8 @@ test("the gallery server-renders every grid work in order, with previews and cap
   assert.match(html, /class="gallery gallery--editorial"/);
   assert.match(html, /aria-label="Artwork gallery"/);
   assertNavigation(html, "gallery");
+  assert.ok(html.indexOf('class="gallery-mode-toggle"') < html.indexOf('class="theme-toggle"'),
+    "the grid switch comes before the theme button in keyboard order");
 
   const images = [...html.matchAll(/<img[^>]+src="(\/artwork\/[^"]+)"[^>]*>/g)];
   assert.deepEqual(images.map(([, src]) => src), GRID_WORKS.map((work) => work.src));
