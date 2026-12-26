@@ -336,8 +336,6 @@ body {
 
 /* Bridge the gap to the citation without moving the surrounding text. */
 .footnote-preview {
-  --stock: #fff8d7;
-  --fold: 12px;
   --accent: #514321;
   position: absolute;
   z-index: 1;
@@ -349,11 +347,8 @@ body {
   font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
-  /* Follow the silhouette of the folded paper. */
-  filter: drop-shadow(0 1px 1px #392c1230) drop-shadow(1px 3px 4px #392c121f);
+  filter: drop-shadow(0 1px 1px #392c1233) drop-shadow(0 3px 3px #392c1221);
 }
-
-[data-theme="dark"] .footnote-preview { --stock: #e0d5ac; }
 
 .footnote-preview[data-below="true"] {
   top: 100%;
@@ -368,26 +363,22 @@ body {
 
 .footnote-preview > span {
   position: relative;
+  isolation: isolate;
   display: block;
-  padding: 10px 20px 10px 14px;
+  padding: 12px 16px;
   color: #29271f;
-  background:
-    linear-gradient(170deg, #fff4, transparent 60%, #a785320e),
-    linear-gradient(color-mix(in srgb, var(--stock) 88%, transparent) 0 100%),
-    url("/gallery/plaster-grain.webp");
-  clip-path: polygon(0 1px, 100% 0, 100% calc(100% - var(--fold)),
-    calc(100% - var(--fold)) 100%, 0 calc(100% - 1px));
 }
 
-.footnote-preview > span::after {
+.footnote-preview > span::before {
   content: "";
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: var(--fold);
-  height: var(--fold);
-  background: linear-gradient(135deg, #fffef4, #e3d29e 50%, transparent 51%);
-  filter: drop-shadow(-1px -1px 1px #4b360e40);
+  z-index: -1;
+  inset: 0;
+  background: url("/blog/note-paper.svg") center / 100% 100% no-repeat;
+}
+
+[data-theme="dark"] .footnote-preview > span::before {
+  filter: brightness(.84);
 }
 
 .footnote-preview a {
@@ -410,8 +401,8 @@ body {
 
 @media (forced-colors: active) {
   .footnote-preview { filter: none; }
-  .footnote-preview > span { background: Canvas; border: 1px solid CanvasText; clip-path: none; }
-  .footnote-preview > span::after { display: none; }
+  .footnote-preview > span { background: Canvas; border: 1px solid CanvasText; }
+  .footnote-preview > span::before { display: none; }
 }
 
 .blog-footnotes {

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="stock" x2=".14" y2="1">
+      <stop stop-color="#fff8d7"/>
+      <stop offset=".56" stop-color="#fff5d0"/>
+      <stop offset="1" stop-color="#f8edc9"/>
+    </linearGradient>
+    <filter id="fibres" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".21 .35" numOctaves="4" seed="24" result="roughness"/>
+      <feDisplacementMap in="SourceGraphic" in2="roughness" xChannelSelector="R" yChannelSelector="G" scale="8" result="sheet"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".5 .83" numOctaves="3" seed="8"/>
+      <feColorMatrix values="0 0 0 0 .38  0 0 0 0 .28  0 0 0 0 .13  .45 0 0 0 -.17"/>
+      <feComposite in2="sheet" operator="atop"/>
+    </filter>
+  </defs>
+  <g filter="url(#fibres)">
+    <path fill="url(#stock)" stroke="#fffbe6" stroke-width="1.2"
+      d="M4 4 L33 3 58 4 67 3 81 4 115 3 138 4 154 3 162 4 211 3
+         232 4 265 3 281 4 294 3 316 4 317 27 316 40 317 53 315 67
+         299 68 290 67 273 69 258 67 242 68 236 67 216 68 190 66
+         179 68 152 67 143 69 120 68 110 69 90 67 68 68 61 67
+         45 69 37 67 24 68 4 67 3 58 5 41 3 30 Z"/>
+  </g>
+</svg>
