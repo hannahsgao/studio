@@ -325,6 +325,67 @@ body {
   scroll-margin-top: 2em;
 }
 
+.footnote-ref {
+  position: relative;
+}
+
+.footnote-ref > a {
+  margin: -3px;
+  padding: 3px;
+}
+
+/* Transparent padding bridges the gap so the pointer can reach links in a note. */
+.footnote-preview {
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  margin-left: 50%;
+  width: max-content;
+  max-width: min(18rem, 100vw - 32px);
+  padding-block: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.footnote-preview[inert] {
+  display: none;
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .footnote-preview {
+    transition: opacity 100ms ease-out, display 100ms allow-discrete;
+  }
+
+  @starting-style {
+    .footnote-preview { opacity: 0; }
+  }
+}
+
+.footnote-preview[data-below="true"] {
+  top: 100%;
+  bottom: auto;
+}
+
+.footnote-preview > span {
+  display: block;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 5%), 0 6px 20px rgb(0 0 0 / 8%);
+}
+
+.footnote-preview a {
+  display: block;
+  width: fit-content;
+  color: var(--subtle);
+  text-underline-offset: 2px;
+}
+
 .blog-footnotes {
   display: grid;
   gap: 0.75em;

@@ -1,4 +1,5 @@
 import { Essay } from "../essay";
+import { FootnoteRef } from "../footnote-ref";
 
 const title = "good luck automating whatever the fuck this is";
 const dek = "a mid-singularity rant on art, ambition, and the immortality of ego";
@@ -23,12 +24,16 @@ export const metadata = {
   twitter: { card: "summary_large_image", title, description: dek, images: [cover] },
 };
 
-function NoteRef({ n }: { n: number }) {
-  return (
-    <sup>
-      <a id={`ref-${n}`} href={`#note-${n}`} aria-label={`Footnote ${n}`}>{n}</a>
-    </sup>
-  );
+const notes = {
+  1: () => "The sound of me whacking you in the head",
+  2: (preview = false) => (
+    <>In fact, it is already the case: <a href={study}>{preview ? "Frontiers in Psychology" : study}</a></>
+  ),
+  3: () => "Electric Daisy Carnival",
+};
+
+function NoteRef({ n }: { n: keyof typeof notes }) {
+  return <FootnoteRef n={n}>{notes[n](true)}</FootnoteRef>;
 }
 
 export default function GoodLuckAutomatingPage() {
@@ -166,18 +171,12 @@ export default function GoodLuckAutomatingPage() {
       </p>
 
       <ol className="blog-footnotes" role="list" aria-label="Footnotes">
-        <li id="note-1">
-          <a href="#ref-1" aria-label="Back to reference 1">1</a>
-          <p>The sound of me whacking you in the head</p>
-        </li>
-        <li id="note-2">
-          <a href="#ref-2" aria-label="Back to reference 2">2</a>
-          <p>In fact, it is already the case: <a href={study}>{study}</a></p>
-        </li>
-        <li id="note-3">
-          <a href="#ref-3" aria-label="Back to reference 3">3</a>
-          <p>Electric Daisy Carnival</p>
-        </li>
+        {Object.entries(notes).map(([n, renderNote]) => (
+          <li key={n} id={`note-${n}`}>
+            <a href={`#ref-${n}`} aria-label={`Back to reference ${n}`}>{n}</a>
+            <p id={`note-text-${n}`}>{renderNote()}</p>
+          </li>
+        ))}
       </ol>
     </Essay>
   );

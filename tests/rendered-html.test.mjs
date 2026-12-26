@@ -255,12 +255,20 @@ test("the essay cover appears in the header and link previews", async () => {
   }
 });
 
-test("every footnote links back to its reference", async () => {
+test("footnotes start with hidden previews and preserve two-way navigation", async () => {
   const html = await page("/blog/good-luck-automating");
-  for (const n of [1, 2, 3]) {
-    assert.ok(html.includes(`id="ref-${n}" href="#note-${n}"`));
+  const refs = html.match(/<sup class="footnote-ref">.*?<\/sup>/g);
+  assert.equal(refs?.length, 3);
+  for (const [i, ref] of refs.entries()) {
+    const n = i + 1;
+    assert.ok(ref.includes(`id="ref-${n}" href="#note-${n}"`));
+    assert.equal(attribute(ref, "aria-describedby"), `note-text-${n}`);
+    assert.match(ref, /<span [^>]*role="note"[^>]* inert=""/);
     assert.ok(html.includes(`<li id="note-${n}"><a href="#ref-${n}"`));
+    assert.ok(html.includes(`<p id="note-text-${n}">`));
   }
+  const study = attribute(html.match(/<p id="note-text-2">.*?<\/p>/)[0], "href");
+  assert.ok(study && refs[1].includes(`href="${study}">Frontiers in Psychology</a>`));
 });
 
 // Plays wheel deltas through the sketchbook's page turner with a fake clock.
