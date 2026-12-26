@@ -336,18 +336,24 @@ body {
 
 /* Bridge the gap to the citation without moving the surrounding text. */
 .footnote-preview {
+  --stock: #fff8d7;
+  --fold: 12px;
+  --accent: #514321;
   position: absolute;
   z-index: 1;
   bottom: 100%;
   margin-left: 50%;
   width: max-content;
   max-width: min(18rem, 100vw - 32px);
-  padding-block: 6px;
-  color: var(--ink);
+  padding-block: 7px;
   font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
+  /* Follow the silhouette of the folded paper. */
+  filter: drop-shadow(0 1px 1px #392c1230) drop-shadow(1px 3px 4px #392c121f);
 }
+
+[data-theme="dark"] .footnote-preview { --stock: #e0d5ac; }
 
 .footnote-preview[data-below="true"] {
   top: 100%;
@@ -361,10 +367,27 @@ body {
 }
 
 .footnote-preview > span {
+  position: relative;
   display: block;
-  padding: 8px 12px;
-  background: color-mix(in srgb, var(--paper) 85%, #b6cff1);
-  box-shadow: 0 0 0 1px #0001, 0 2px 6px #0002;
+  padding: 10px 20px 10px 14px;
+  color: #29271f;
+  background:
+    linear-gradient(170deg, #fff4, transparent 60%, #a785320e),
+    linear-gradient(color-mix(in srgb, var(--stock) 88%, transparent) 0 100%),
+    url("/gallery/plaster-grain.webp");
+  clip-path: polygon(0 1px, 100% 0, 100% calc(100% - var(--fold)),
+    calc(100% - var(--fold)) 100%, 0 calc(100% - 1px));
+}
+
+.footnote-preview > span::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--fold);
+  height: var(--fold);
+  background: linear-gradient(135deg, #fffef4, #e3d29e 50%, transparent 51%);
+  filter: drop-shadow(-1px -1px 1px #4b360e40);
 }
 
 .footnote-preview a {
@@ -386,7 +409,9 @@ body {
 }
 
 @media (forced-colors: active) {
-  .footnote-preview > span { border: 1px solid CanvasText; }
+  .footnote-preview { filter: none; }
+  .footnote-preview > span { background: Canvas; border: 1px solid CanvasText; clip-path: none; }
+  .footnote-preview > span::after { display: none; }
 }
 
 .blog-footnotes {
