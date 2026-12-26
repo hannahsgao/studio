@@ -215,6 +215,7 @@ body {
 
 .about-copy a,
 .blog-copy a,
+.blog-substack,
 .blog-index-list a {
   color: inherit;
   text-decoration-thickness: 1px;
@@ -224,12 +225,14 @@ body {
 
 .about-copy a:hover,
 .blog-copy a:hover,
+.blog-substack:hover,
 .blog-index-list a:hover {
   opacity: 0.65;
 }
 
 .about-copy a:focus-visible,
 .blog-copy a:focus-visible,
+.blog-substack:focus-visible,
 .blog-index-list a:focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 4px;
@@ -399,6 +402,20 @@ body {
 
 .blog-index-list time {
   flex: none;
+}
+
+.blog-substack {
+  display: inline-block;
+  margin: 12px 0 0 1.15rem;
+  color: #555;
+  font-size: 14px;
+  line-height: 44px;
+}
+
+.blog-substack span {
+  display: inline-block;
+  margin-left: 0.3em;
+  font-size: var(--font-size-ui);
 }
 
 /* ---- Gallery: grids, captions and the focus view */

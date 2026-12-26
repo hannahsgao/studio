@@ -28,6 +28,9 @@ export default function BlogPage() {
               </li>
             ))}
           </ul>
+          <a className="blog-substack" href="https://hannahgao.substack.com/">
+            substack<span aria-hidden="true">↗</span>
+          </a>
         </section>
       </main>
     </>
