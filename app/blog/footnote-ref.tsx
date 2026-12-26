@@ -24,17 +24,20 @@ export function FootnoteRef({ n, children }: { n: number; children: ReactNode })
       panel.dataset.below = String(rect.top < panel.offsetHeight + 12 && below > rect.top);
     };
 
+    const close = () => setOpen(false);
     const dismiss = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (panel.contains(document.activeElement)) link.focus({ preventScroll: true });
-      setOpen(false);
+      close();
     };
 
     place();
+    window.addEventListener("hashchange", close);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, { passive: true });
     document.addEventListener("keydown", dismiss);
     return () => {
+      window.removeEventListener("hashchange", close);
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place);
       document.removeEventListener("keydown", dismiss);
