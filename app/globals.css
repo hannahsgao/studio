@@ -262,6 +262,14 @@ body {
   margin-bottom: clamp(42px, 6vw, 68px);
 }
 
+.blog-header:has(.blog-cover) {
+  margin-bottom: 1.5em;
+}
+
+.blog-cover {
+  margin-top: clamp(24px, 4vw, 36px);
+}
+
 .blog-title {
   margin: 0;
   font-size: 24px;
@@ -354,6 +362,7 @@ body {
   margin-inline: auto;
 }
 
+.blog-cover,
 .blog-figure img {
   display: block;
   width: 100%;

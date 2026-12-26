@@ -2,11 +2,25 @@ import { Essay } from "../essay";
 
 const title = "good luck automating whatever the fuck this is";
 const dek = "a mid-singularity rant on art, ambition, and the immortality of ego";
+const cover = {
+  url: "/blog/good-luck-automating.jpg",
+  width: 1200,
+  height: 675,
+  alt: "Two people doing cartwheels in an alpine meadow beneath rocky peaks",
+};
 const study = "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2024.1497469/full";
 
 export const metadata = {
   title: `hannah gao ✶ | ${title}`,
   description: dek,
+  openGraph: {
+    type: "article",
+    url: "/blog/good-luck-automating",
+    title,
+    description: dek,
+    images: [cover],
+  },
+  twitter: { card: "summary_large_image", title, description: dek, images: [cover] },
 };
 
 function NoteRef({ n }: { n: number }) {
@@ -19,7 +33,7 @@ function NoteRef({ n }: { n: number }) {
 
 export default function GoodLuckAutomatingPage() {
   return (
-    <Essay title={title} dek={dek} date="2026-12-25">
+    <Essay title={title} dek={dek} date="2026-12-25" cover={cover}>
       <blockquote>
         <p>
           “but - but being technical won’t matter anymore! all jobs are over!

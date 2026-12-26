@@ -107,7 +107,8 @@ test("every image the site references exists", () => {
   const files = [...WALL_WORKS, ...GRID_ONLY].flatMap((work) => [work.src, work.preview, work.scale]);
   files.push(ABOUT_PHOTO.src, "/artwork/studio-pic-1000.webp", "/artwork/studio-pic-2000.webp",
     "/sketchbooks/covers/minimole-480.webp", "/sketchbooks/covers/s1-480.webp", "/sketchbooks/covers/s2-480.webp", "/gallery/studio-stool-1x.webp", "/gallery/studio-stool-2x.webp",
-    "/gallery/plaster-grain.webp", "/gallery/windowlight.svg", "/blog/thalassophilia.webp", "/signature.svg");
+    "/gallery/plaster-grain.webp", "/gallery/windowlight.svg", "/blog/thalassophilia.webp",
+    "/blog/good-luck-automating.jpg", "/signature.svg");
   for (const src of files) {
     assert.ok(publicFile(src), `${src} is missing`);
     // Cloudflare redirects paths with ":" or "@" to an escaped copy, which browsers fail to load.
@@ -216,6 +217,20 @@ test("the essays render in full", async () => {
   assert.equal(thalassophilia.match(/class="blog-section-number"/g).length, 7);
   const frontiers = await page("/blog/new-frontiers");
   assert.equal(frontiers.match(/<ul[^>]*class="blog-list"[^>]*>([\s\S]*?)<\/ul>/)[1].match(/<li>/g).length, 2);
+});
+
+test("the essay cover appears in the header and link previews", async () => {
+  const html = await page("/blog/good-luck-automating");
+  const src = "/blog/good-luck-automating.jpg";
+  const header = html.match(/<header class="blog-header">([\s\S]*?)<\/header>/)[1];
+  const image = header.match(/<img\b[^>]+>/)[0];
+  assert.equal(attribute(image, "src"), src);
+  assert.equal(attribute(image, "width"), "1200");
+  assert.equal(attribute(image, "height"), "675");
+  assert.ok(attribute(image, "alt"));
+  for (const name of ['property="og:image"', 'name="twitter:image"']) {
+    assert.ok(html.includes(`<meta ${name} content="https://hannahgao.studio${src}"`));
+  }
 });
 
 test("every footnote links back to its reference", async () => {
