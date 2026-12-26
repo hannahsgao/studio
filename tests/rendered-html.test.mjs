@@ -263,6 +263,9 @@ test("footnotes start with hidden previews and preserve two-way navigation", asy
     const n = i + 1;
     assert.ok(ref.includes(`id="ref-${n}" href="#note-${n}"`));
     assert.equal(attribute(ref, "aria-describedby"), `note-text-${n}`);
+    assert.equal(attribute(ref, "aria-expanded"), "false");
+    assert.equal(attribute(ref, "aria-controls"), `preview-${n}`);
+    assert.ok(ref.includes(`<span id="preview-${n}"`));
     assert.match(ref, /<span [^>]*role="note"[^>]* inert=""/);
     assert.ok(html.includes(`<li id="note-${n}"><a href="#ref-${n}"`));
     assert.ok(html.includes(`<p id="note-text-${n}">`));

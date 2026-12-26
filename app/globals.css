@@ -334,13 +334,20 @@ body {
   padding: 3px;
 }
 
+@media (pointer: coarse) {
+  .footnote-ref > a {
+    margin: -5px -9px;
+    padding: 5px 9px;
+  }
+}
+
 /* Bridge the gap to the citation without moving the surrounding text. */
 .footnote-preview {
   --accent: #514321;
   position: absolute;
   z-index: 1;
   bottom: 100%;
-  margin-left: 50%;
+  right: 50%;
   width: max-content;
   max-width: min(18rem, 100vw - 32px);
   padding-block: 7px;
