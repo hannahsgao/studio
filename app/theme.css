@@ -30,32 +30,15 @@
 }
 
 .site-header .theme-toggle:focus-visible { outline-offset: -6px; }
-/* The same disc becomes a sun as the crescent cutout moves away. */
-.theme-toggle svg { opacity: .87; }
+.theme-toggle svg { opacity: .82; }
 .theme-toggle:is(:hover, :focus-visible) svg { opacity: 1; }
-.theme-toggle :is(.orb, .rays, .starlight) {
-  transform-box: view-box;
-  transform-origin: center;
-}
-.theme-toggle .starlight { transform-origin: 16.4px 6px; }
-.theme-toggle .rays { opacity: 0; transform: rotate(-36deg) scale(.83); }
-:root[data-theme="dark"] .theme-toggle {
-  color: var(--accent);
-  & .orb { transform: scale(.52); }
-  & .eclipse { transform: translate(10px, -10px); }
-  & .starlight { opacity: 0; transform: rotate(50deg) scale(.1); }
-  & .rays { opacity: 1; transform: none; }
-}
+.theme-toggle .sun, [data-theme="dark"] .theme-toggle .moon { opacity: 0; }
+[data-theme="dark"] .theme-toggle .sun { opacity: 1; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .theme-toggle svg { transition: opacity 160ms ease; }
-  .theme-toggle .orb { transition: transform 490ms cubic-bezier(.42, 0, .16, 1); }
-  .theme-toggle .eclipse { transition: transform 530ms cubic-bezier(.42, 0, .28, 1); }
-  .theme-toggle :is(.rays, .starlight) {
-    transition: transform 390ms cubic-bezier(.25, .8, .25, 1), opacity 170ms ease;
+  .theme-toggle svg, .theme-toggle .sun, .theme-toggle .moon {
+    transition: opacity 180ms ease-in-out;
   }
-  :root[data-theme="light"] .theme-toggle .starlight { transition-delay: 115ms; }
-  :root[data-theme="dark"] .theme-toggle .rays { transition-delay: 125ms, 185ms; }
 }
 
 @media (min-width: 900px) and (min-height: 480px) {
@@ -285,6 +268,5 @@
 }
 
 @media (forced-colors: active) {
-  .theme-toggle mask { forced-color-adjust: none; }
   .signature-slot::after, :root[data-theme="dark"] .signature-slot::after { background-color: CanvasText; }
 }
