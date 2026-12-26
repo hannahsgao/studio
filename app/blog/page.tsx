@@ -8,6 +8,7 @@ export const metadata = {
 
 // New Frontiers is published but deliberately left off the index.
 const posts = [
+  { slug: "good-luck-automating", title: "good luck automating whatever the fuck this is", date: "2026-12-25" },
   { slug: "contradiction-multitudes", title: "contradiction, multitudes", date: "2026-12-22" },
   { slug: "thalassophilia", title: "thalassophilia", date: "2025-12-18" },
 ];

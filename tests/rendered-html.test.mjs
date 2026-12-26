@@ -179,15 +179,23 @@ test("the blog lists public essays newest first", async () => {
   const html = await page("/blog");
   assert.match(html, /<title>hannah gao ✶ \| blog<\/title>/);
   assert.match(html, /<h1 class="visually-hidden">Blog<\/h1>/);
-  assert.match(html, /<a href="\/blog\/contradiction-multitudes">contradiction, multitudes<\/a><time dateTime="2026-12-22">12\.22\.2026<\/time>/);
-  assert.match(html, /<a href="\/blog\/thalassophilia">thalassophilia<\/a><time dateTime="2025-12-18">12\.18\.2025<\/time>/);
-  assert.ok(html.indexOf('href="/blog/contradiction-multitudes"') < html.indexOf('href="/blog/thalassophilia"'));
+  const entries = html.matchAll(/<a href="\/blog\/([^"]+)">([^<]+)<\/a><time dateTime="([^"]+)">([^<]+)<\/time>/g);
+  assert.deepEqual(Array.from(entries, entry => entry.slice(1)), [
+    ["good-luck-automating", "good luck automating whatever the fuck this is", "2026-12-25", "12.25.2026"],
+    ["contradiction-multitudes", "contradiction, multitudes", "2026-12-22", "12.22.2026"],
+    ["thalassophilia", "thalassophilia", "2025-12-18", "12.18.2025"],
+  ]);
   assert.doesNotMatch(html, /new-frontiers|new frontiers/);
   assertNavigation(html, "blog");
 });
 
 test("the essays render in full", async () => {
   const essays = {
+    "/blog/good-luck-automating": [/<title>hannah gao ✶ \| good luck automating whatever the fuck this is<\/title>/,
+      /a mid-singularity rant on art, ambition, and the immortality of ego/, /dateTime="2026-12-25">12\.25\.2026<\/time>/,
+      /<blockquote><p>“but - but being technical/, /<em>be<\/em> messy and human/, /we are all cooked anyway\./,
+      /href="https:\/\/www\.frontiersin\.org\/journals\/psychology\/articles\/10\.3389\/fpsyg\.2024\.1497469\/full"/,
+      /Electric Daisy Carnival/],
     "/blog/contradiction-multitudes": [/<title>hannah gao ✶ \| contradiction, multitudes<\/title>/,
       /<p class="blog-dek">journal entry<\/p>/, /dateTime="2026-12-22">12\.22\.2026<\/time>/,
       /An excerpt from a group journaling session/, /<blockquote>.*Walt Whitman.*<\/blockquote>/,
@@ -208,6 +216,14 @@ test("the essays render in full", async () => {
   assert.equal(thalassophilia.match(/class="blog-section-number"/g).length, 7);
   const frontiers = await page("/blog/new-frontiers");
   assert.equal(frontiers.match(/<ul[^>]*class="blog-list"[^>]*>([\s\S]*?)<\/ul>/)[1].match(/<li>/g).length, 2);
+});
+
+test("every footnote links back to its reference", async () => {
+  const html = await page("/blog/good-luck-automating");
+  for (const n of [1, 2, 3]) {
+    assert.ok(html.includes(`id="ref-${n}" href="#note-${n}"`));
+    assert.ok(html.includes(`<li id="note-${n}"><a href="#ref-${n}"`));
+  }
 });
 
 // Plays wheel deltas through the sketchbook's page turner with a fake clock.
