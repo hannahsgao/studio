@@ -412,12 +412,6 @@ body {
   line-height: 44px;
 }
 
-.blog-substack span {
-  display: inline-block;
-  margin-left: 0.3em;
-  font-size: var(--font-size-ui);
-}
-
 /* ---- Gallery: grids, captions and the focus view */
 
 .gallery-experience {

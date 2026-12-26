@@ -186,7 +186,7 @@ test("the blog lists public essays newest first", async () => {
     ["contradiction-multitudes", "contradiction, multitudes", "2026-12-22", "12.22.2026"],
     ["thalassophilia", "thalassophilia", "2025-12-18", "12.18.2025"],
   ]);
-  assert.ok(html.includes('href="https://hannahgao.substack.com/">substack'));
+  assert.ok(html.includes('href="https://hannahgao.substack.com/">more on substack</a>'));
   assert.doesNotMatch(html, /new-frontiers|new frontiers/);
   assertNavigation(html, "blog");
 });
