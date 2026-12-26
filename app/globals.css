@@ -334,31 +334,22 @@ body {
   padding: 3px;
 }
 
-/* Keep the hit area still while the slip of paper settles into place. */
+/* Bridge the gap to the citation without moving the surrounding text. */
 .footnote-preview {
-  --tilt: -1.35deg;
-  --lift: 5px;
-  --slip: #fff1b8;
-  --accent: #553d17;
   position: absolute;
   z-index: 1;
   bottom: 100%;
   margin-left: 50%;
   width: max-content;
-  max-width: min(15rem, 100vw - 32px);
-  padding-block: 13px 9px;
-  color: #352c1e;
-  font: italic 16px/1.3 "Iowan Old Style", Georgia, serif;
-  text-align: center;
-  text-wrap: balance;
+  max-width: min(18rem, 100vw - 32px);
+  padding-block: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
-.blog-copy p:nth-child(even) .footnote-preview { --tilt: 1.1deg; }
-[data-theme="dark"] .footnote-preview { --slip: #e5d19a; }
-
 .footnote-preview[data-below="true"] {
-  --lift: -5px;
   top: 100%;
   bottom: auto;
 }
@@ -370,76 +361,32 @@ body {
 }
 
 .footnote-preview > span {
-  position: relative;
   display: block;
-  padding: 15px 18px 14px;
-  transform: rotate(var(--tilt));
-  filter: drop-shadow(0 1px 1px #321e0c26) drop-shadow(1px 4px 5px #321e0c29);
-}
-
-/* Paper grain, a torn lower edge, and a little strip of translucent tape. */
-.footnote-preview > span::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(170deg, #8857140c, transparent 42%, #fff3 86%, #fff5),
-    linear-gradient(color-mix(in srgb, var(--slip) 91%, transparent) 0 100%),
-    url("/gallery/plaster-grain.webp");
-  clip-path: polygon(0 0, 100% 0, 100% 97%, 96% 99%, 93% 98%, 91% 100%, 83% 98%,
-    79% 99%, 74% 97%, 70% 99%, 69% 98%, 57% 100%, 54% 98%, 51% 99%, 47% 97%,
-    43% 99%, 39% 98%, 35% 100%, 28% 98%, 24% 99%, 22% 97%, 17% 99%, 14% 98%,
-    11% 100%, 6% 97%, 0 99%);
-}
-
-.footnote-preview > span::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  width: 48px;
-  height: 13px;
-  transform: translateX(-50%) rotate(-4deg);
-  background: linear-gradient(#e8d9b9cc, #e1cfa9ba), url("/gallery/plaster-grain.webp");
-  opacity: .78;
-  clip-path: polygon(1% 0, 100% 0, 97% 22%, 100% 38%, 98% 63%, 100% 75%, 97% 100%,
-    0 100%, 3% 74%, 0 53%, 3% 34%, 0 22%);
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--paper) 85%, #b6cff1);
+  box-shadow: 0 0 0 1px #0001, 0 2px 6px #0002;
 }
 
 .footnote-preview a {
   display: block;
   width: fit-content;
-  margin-inline: auto;
   text-underline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .footnote-preview {
-    transition: opacity 155ms ease-out, display 125ms allow-discrete;
+    transition: opacity 80ms ease-out, display 60ms allow-discrete;
   }
 
-  .footnote-preview > span {
-    transition: transform 230ms var(--ease-out);
-  }
-
-  .footnote-preview[inert] { transition-duration: 125ms; }
-  .footnote-preview[inert] > span {
-    transform: translateY(var(--lift)) rotate(var(--tilt)) scale(.98);
-    transition: transform 125ms ease-in;
-  }
+  .footnote-preview[inert] { transition-duration: 60ms; }
 
   @starting-style {
     .footnote-preview { opacity: 0; }
-    .footnote-preview > span {
-      transform: translateY(var(--lift)) rotate(calc(var(--tilt) * 1.8)) scale(.975);
-    }
   }
 }
 
 @media (forced-colors: active) {
-  .footnote-preview > span { background: Canvas; border: 1px solid CanvasText; filter: none; }
-  .footnote-preview > span::before, .footnote-preview > span::after { display: none; }
+  .footnote-preview > span { border: 1px solid CanvasText; }
 }
 
 .blog-footnotes {
