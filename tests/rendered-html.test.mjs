@@ -175,17 +175,23 @@ test("wheel navigation normalizes line and page scrolling and allows reversals",
   assert.equal(navigate({ timeStamp: 640, deltaX: -14, deltaY: 0, deltaMode: 0 }, 720), -1);
 });
 
-test("the blog lists thalassophilia but not the unlisted essay", async () => {
+test("the blog lists public essays newest first", async () => {
   const html = await page("/blog");
   assert.match(html, /<title>hannah gao ✶ \| blog<\/title>/);
   assert.match(html, /<h1 class="visually-hidden">Blog<\/h1>/);
+  assert.match(html, /<a href="\/blog\/contradiction-multitudes">contradiction, multitudes<\/a><time dateTime="2026-12-22">12\.22\.2026<\/time>/);
   assert.match(html, /<a href="\/blog\/thalassophilia">thalassophilia<\/a><time dateTime="2025-12-18">12\.18\.2025<\/time>/);
+  assert.ok(html.indexOf('href="/blog/contradiction-multitudes"') < html.indexOf('href="/blog/thalassophilia"'));
   assert.doesNotMatch(html, /new-frontiers|new frontiers/);
   assertNavigation(html, "blog");
 });
 
 test("the essays render in full", async () => {
   const essays = {
+    "/blog/contradiction-multitudes": [/<title>hannah gao ✶ \| contradiction, multitudes<\/title>/,
+      /<p class="blog-dek">journal entry<\/p>/, /dateTime="2026-12-22">12\.22\.2026<\/time>/,
+      /An excerpt from a group journaling session/, /<blockquote>.*Walt Whitman.*<\/blockquote>/,
+      /To many more floor-times!/],
     "/blog/thalassophilia": [/<title>hannah gao ✶ \| thalassophilia<\/title>/, /on escaping the cornfields/,
       /dateTime="2025-12-18">12\.18\.2025<\/time>/, /src="\/blog\/thalassophilia\.webp"/,
       /Lately I’ve been restless as ever\./, /I will choose again and again to dive\./],

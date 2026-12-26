@@ -7,7 +7,10 @@ export const metadata = {
 };
 
 // New Frontiers is published but deliberately left off the index.
-const posts = [{ slug: "thalassophilia", title: "thalassophilia", date: "2025-12-18" }];
+const posts = [
+  { slug: "contradiction-multitudes", title: "contradiction, multitudes", date: "2026-12-22" },
+  { slug: "thalassophilia", title: "thalassophilia", date: "2025-12-18" },
+];
 
 export default function BlogPage() {
   return (

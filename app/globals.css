@@ -297,6 +297,12 @@ body {
   margin: 0;
 }
 
+.blog-copy blockquote {
+  margin: 0;
+  padding-left: 1em;
+  border-left: 2px solid #ccc;
+}
+
 .blog-copy h2,
 .blog-copy .blog-section-number {
   margin-top: clamp(28px, 4vw, 46px);
