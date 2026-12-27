@@ -94,8 +94,10 @@ test("the front door is the about page, also at /about", async () => {
       "updating my travel sketchbook",
       "crocheting pokémon and hats for my cat",
       "building keyboards",
+      "indiana trap shooting state title",
     ]);
-    assert.match(play, /<details><summary>shooting trap back home in indiana<\/summary>.*?state title.*?2021.*?<\/details>/s);
+    assert.match(play, /<li>indiana trap shooting state title<\/li>/);
+    assert.doesNotMatch(play, /<details|<summary|sub-junior/);
     assert.deepEqual([...main.matchAll(/<a\b([^>]*)>(.*?)<\/a>/gs)].map(([, tag, text]) => [plain(text), attribute(tag, "href")]), [
       ["interviewed sam altman", "https://www.youtube.com/watch?v=FjlymGBt-vY"],
       ["Poke", "https://poke.com/"],

@@ -29,7 +29,7 @@
 .about-copy .intro p { text-wrap: balance; }
 .about-copy .about-list { margin-top: 1px; }
 .about-copy .hobbies { margin-top: 0; }
-.about-copy :is(li, summary) { text-wrap: pretty; }
+.about-copy li { text-wrap: pretty; }
 
 .about-copy .end::before {
   content: "";
@@ -37,29 +37,6 @@
   width: 24px;
   border-top: 1px solid var(--rule);
   margin-bottom: 16px;
-}
-
-.about-copy summary {
-  cursor: pointer;
-  touch-action: manipulation;
-  list-style: none;
-  position: relative;
-  padding: 1px 0 1px 1.15em;
-}
-
-.about-copy summary::-webkit-details-marker { display: none; }
-.about-copy summary::before { content: "+"; position: absolute; left: 0; }
-.about-copy details[open] > summary::before { content: "−"; }
-.about-copy summary:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
-.about-copy details p {
-  clear: right;
-  margin: 5px 0 12px 1.15em;
-  color: var(--subtle);
-  font-size: .94em;
-}
-
-@media (hover: hover) {
-  .about-copy summary:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 
 @media (max-width: 1059px) {
@@ -70,7 +47,6 @@
   .about-page .about-copy { margin-top: 21px; line-height: 1.5; }
   .about-copy .end p { display: inline; }
   .about-copy .end p + p::before { content: " "; }
-  .about-copy summary { padding-block: 4px; }
 }
 
 #link-preview, #note {
@@ -123,6 +99,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #link-preview, #note, .about-copy details p { animation: about-fade .09s ease-out; }
+  #link-preview, #note { animation: about-fade .09s ease-out; }
   @keyframes about-fade { from { opacity: 0; } to { opacity: 1; } }
 }

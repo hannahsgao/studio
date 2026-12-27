@@ -69,11 +69,8 @@ export default function AboutPage() {
               <ul className="about-list hobbies" role="list">
                 <li>crocheting pokémon and hats for my cat</li>
                 <li>building keyboards</li>
+                <li>indiana trap shooting state title</li>
               </ul>
-              <details>
-                <summary>shooting trap back home in indiana</summary>
-                <p>i won the indiana aim state title in sub-junior girls’ singles in 2021.</p>
-              </details>
             </section>
 
             <div className="end">
