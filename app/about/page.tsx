@@ -1,6 +1,8 @@
 import { ArtworkCaption } from "../artwork-caption";
 import { ABOUT_PHOTO } from "../artworks";
 import { SiteHeader } from "../site-header";
+import { DesktopStickers, StickerStack } from "./stickers";
+import "./stickers.css";
 
 export const metadata = {
   title: "hannah gao ✶",
@@ -28,12 +30,18 @@ export default function AboutPage() {
           </figure>
           <section className="about-copy" aria-label="About Hannah Gao">
             <div className="about-section">
-              <p>hi! i'm hannah gao</p>
+              <p className="about-hello">
+                hi! i'm hannah gao
+                <StickerStack group="favorites" />
+              </p>
               <p>
                 i'm a rising junior at stanford studying math, cs, and a bit
                 of art practice.
               </p>
-              <p>currently working on memory and personalization at openai.</p>
+              <p className="about-current">
+                currently working on memory and personalization at openai.
+                <StickerStack group="music" />
+              </p>
             </div>
 
             <div className="about-section">
@@ -41,7 +49,10 @@ export default function AboutPage() {
               <ul className="about-list" role="list">
                 <li>directing sponsorships at Treehacks</li>
                 <li>design engineering at Poke</li>
-                <li>full-time oil painting</li>
+                <li>
+                  full-time oil painting
+                  <StickerStack group="painting" />
+                </li>
                 <li>
                   <a href="https://www.tiktok.com/@yurtyobain/video/7093691695052918062?is_from_webapp=1&sender_device=pc">
                     tiktok
@@ -67,6 +78,7 @@ export default function AboutPage() {
                 .
               </p>
             </div>
+            <DesktopStickers />
           </section>
         </div>
       </main>

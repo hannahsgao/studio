@@ -1,0 +1,136 @@
+.about-copy {
+  position: relative;
+}
+
+.about-sticker,
+.sticker-stack {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.about-sticker img,
+.sticker-stack img {
+  display: block;
+  width: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1.25px #24160429) drop-shadow(0 2px 3px #26160510);
+}
+
+.about-sticker:focus-visible,
+.sticker-stack:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 4px;
+}
+
+.desktop-stickers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.about-sticker {
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.about-sticker img {
+  transform: rotate(var(--tilt));
+}
+
+.about-sticker:active { cursor: grabbing; }
+.about-sticker:is(:hover, :active, :focus-visible) { z-index: 1; }
+.about-sticker:is(:hover, :active, :focus-visible) img {
+  transform: rotate(calc(.78 * var(--tilt))) scale(1.07);
+}
+
+.sticker-stack { display: none; }
+
+/* Match the breakpoint at which the site navigation leaves the sidebar. */
+@media (width < 900px), (height < 480px) {
+  .desktop-stickers { display: none; }
+  .about-page .about-copy {
+    --sticker-unit: clamp(.8px, calc((100vw - 44px) / 346), 1.14px);
+    --music-space: clamp(83px, 25vw, 120px);
+    max-width: 448px;
+    gap: 0;
+    margin-top: 58px;
+  }
+
+  main.about-page { padding-bottom: 45px; }
+  .about-copy .about-section { display: block; }
+  .about-copy .about-hello {
+    position: relative;
+    margin-bottom: 31px;
+  }
+  .about-copy .about-hello + p { text-wrap: balance; }
+  .about-copy .about-current {
+    position: relative;
+    margin: 15px 0 clamp(40px, 11vw, 55px);
+    min-height: 70px;
+    padding-right: var(--music-space);
+    text-wrap: pretty;
+  }
+  .about-list li:nth-last-child(-n+2) { padding-right: 74px; }
+  .about-copy .about-divider { margin: 38px 0 25px; }
+  .about-divider + .about-section p {
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+  .about-divider + .about-section p:first-child a { white-space: nowrap; }
+
+  .sticker-stack {
+    --unit: var(--sticker-unit);
+    display: block;
+    /* The brushes extend into the next positioned list item. */
+    z-index: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    transform: translateY(-50%);
+  }
+  .sticker-stack img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+  }
+  .sticker-stack--favorites {
+    top: 0;
+    right: 2px;
+    width: calc(104 * var(--unit));
+    height: calc(71 * var(--unit));
+  }
+  .sticker-stack--music {
+    --unit: min(var(--sticker-unit), calc(var(--music-space) / 99));
+    top: 53%;
+    right: 2px;
+    width: calc(88 * var(--unit));
+    height: calc(98 * var(--unit));
+  }
+  .sticker-stack--painting {
+    --unit: min(var(--sticker-unit), 1px);
+    top: calc(34 * var(--unit));
+    right: -4px;
+    width: calc(82 * var(--unit));
+    height: calc(71 * var(--unit));
+  }
+  .sticker-stack:active img:last-child { scale: .93; }
+}
+
+@media (max-width: 350px) {
+  .about-copy .about-hello { margin-bottom: 27px; }
+  .about-list li:nth-last-child(-n+2) { padding-right: 67px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .about-sticker img, .sticker-stack img {
+    transition: transform 220ms ease, height 220ms ease, scale 130ms ease;
+  }
+}

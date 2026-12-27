@@ -75,6 +75,19 @@ test("the front door is the about page, also at /about", async () => {
   }
 });
 
+test("About groups the same eight stickers into three tappable stacks on mobile", async () => {
+  const html = await page("/about");
+  const stacks = [...html.matchAll(/<button[^>]*class="sticker-stack [^"]+"[^>]*>([\s\S]*?)<\/button>/g)];
+  const sources = (markup) => [...markup.matchAll(/<img[^>]+src="(\/about\/[^"]+\.webp)"/g)].map((m) => m[1]);
+  const mobile = stacks.flatMap(([, content]) => sources(content));
+  const desktop = html.match(/<div class="desktop-stickers"[^>]*>([\s\S]*?)<\/div>/);
+  assert.deepEqual(stacks.map(([, content]) => sources(content).length), [3, 3, 2]);
+  assert.equal(new Set(mobile).size, 8);
+  assert.ok(desktop);
+  assert.deepEqual(mobile.sort(), sources(desktop[1]).sort());
+  for (const path of mobile) assert.ok(publicFile(path), path);
+});
+
 test("the gallery server-renders every grid work in order, with previews and captions", async () => {
   const html = await page("/gallery");
   assert.match(html, /<meta property="og:image" content="https:\/\/hannahgao\.studio\/artwork\/studio-pic\.jpg"\/>/);
