@@ -1,100 +1,61 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-const labels = {
-  "crochet-mudkip": "Crocheted Mudkip",
-  "painted-cat-mug": "Painted cat mug",
-  "pumpkin-hat-cat": "Boots in a pumpkin hat",
-  "white-electric": "White electric guitar",
-  "taylor-acoustic": "Taylor acoustic guitar",
-  "evangelion-keyboard": "Evangelion keyboard",
-  "brush-mug": "Paintbrushes",
-  "paint-palette": "Glass palette",
+const art = {
+  eva: ["evangelion-keyboard", "my evangelion keyboard"],
+  palette: ["paint-palette", "my oil painting palette"],
+  brushes: ["brush-mug", "my other mug is full of paintbrushes"],
+  guitar: ["white-electric", "my ibanez. my art was on polyphia’s discord banner iykyk"],
+  acoustic: ["taylor-acoustic", "my taylor acoustic"],
+  hat: ["pumpkin-hat-cat", "boots in a pumpkin hat i crocheted"],
+  mudkip: ["crochet-mudkip", "a mudkip i crocheted in high school"],
+  mug: ["painted-cat-mug", "a little cat mug i painted"],
 };
 
-type Sticker = keyof typeof labels;
-type Pose = [sticker: Sticker, x: number, y: number, height: number, tilt: number];
+type StickerId = keyof typeof art;
+const groups = {
+  typing: ["eva"],
+  oils: ["palette", "brushes"],
+  strings: ["guitar", "acoustic"],
+  yarn: ["hat", "mudkip"],
+  ceramic: ["mug"],
+} satisfies Record<string, StickerId[]>;
 
-// Each spread is back to front. Keep the same keyed images when cycling a stack.
-const stacks = {
-  favorites: [
-    [["crochet-mudkip", -23, 1, 54, -14], ["painted-cat-mug", 16, -7, 45, 13], ["pumpkin-hat-cat", 4, 9, 55, 6]],
-    [["painted-cat-mug", -22, -3, 40, -14], ["pumpkin-hat-cat", 20, 1, 54, 13], ["crochet-mudkip", -2, 6, 58, 5]],
-    [["pumpkin-hat-cat", -22, -2, 48, -12], ["crochet-mudkip", 20, -6, 51, 10], ["painted-cat-mug", 1, 9, 48, -7]],
-  ],
-  music: [
-    [["white-electric", -21, -2, 90, -11], ["evangelion-keyboard", -3, 11, 33, -12], ["taylor-acoustic", 16, 2, 85, 17]],
-    [["white-electric", -9, -2, 82, -14], ["taylor-acoustic", 9, 0, 84, 14], ["evangelion-keyboard", 0, 8, 34, -14]],
-    [["evangelion-keyboard", 0, 1, 31, 9], ["taylor-acoustic", 10, 0, 86, 15], ["white-electric", -8, -1, 97, -16]],
-  ],
-  painting: [
-    [["brush-mug", 12, -7, 61, 8], ["paint-palette", -8, 10, 39, -10]],
-    [["paint-palette", -6, 6, 39, -12], ["brush-mug", 10, -2, 64, 11]],
-  ],
-} satisfies Record<string, Pose[][]>;
+const tapLayout = "(width < 900px), (height < 480px), (hover: none)";
 
-export function StickerStack({ group }: { group: keyof typeof stacks }) {
-  const [index, setIndex] = useState(0);
-  const poses = stacks[group][index];
-  const front = poses[poses.length - 1][0];
-  return (
-    <button
-      type="button"
-      className={`sticker-stack sticker-stack--${group}`}
-      aria-label={`${labels[front]}. Show next ${group} sticker`}
-      onClick={() => setIndex((i) => (i + 1) % stacks[group].length)}
-    >
-      {poses.map(([id, x, y, height, tilt]) => (
-        <img
-          key={id}
-          alt=""
-          src={`/about/${id}.webp`}
-          draggable={false}
-          loading="lazy"
-          style={{
-            height: `calc(var(--unit) * ${height})`,
-            transform: `translate(calc(-50% + var(--unit) * ${x}), calc(-50% + var(--unit) * ${y})) rotate(${tilt}deg)`,
-          }}
-        />
-      ))}
-    </button>
-  );
+// Center in viewport coordinates. Leave the flow space for each sticker intact
+// so dragging it never moves the surrounding text.
+function move(button: HTMLButtonElement, x: number, y: number) {
+  const frame = button.closest(".about-copy")!.getBoundingClientRect();
+  const origin = button.parentElement!.getBoundingClientRect();
+  const w = button.offsetWidth / 2;
+  const h = button.offsetHeight / 2;
+  const margin = button.querySelector("img")!.getBoundingClientRect().width / 2 + 6;
+  const cx = Math.max(margin, Math.min(x, document.documentElement.clientWidth - margin));
+  const cy = Math.max(frame.top - 40 + h, Math.min(y, frame.bottom + 18 - h));
+  const dx = cx - origin.left - button.offsetLeft - w;
+  const dy = cy - origin.top - button.offsetTop - h;
+  button.style.translate = `${dx}px ${dy}px`;
 }
 
-// Horizontal offsets are from the left edge of the bio, vertical positions
-// are percentages so the arrangement follows the height of the copy.
-const positions: Pose[] = [
-  ["crochet-mudkip", -65, 9, 71, -12],
-  ["painted-cat-mug", 186, -0.5, 42, 12],
-  ["evangelion-keyboard", 586, 19.3, 41, 10],
-  ["white-electric", -101, 61, 129, -17],
-  ["taylor-acoustic", -45, 64, 116, 13],
-  ["brush-mug", 361, 49, 69, 11],
-  ["paint-palette", 307, 56.5, 45, -10],
-  ["pumpkin-hat-cat", 504, 90, 69, 13],
-];
-
-function DraggableSticker({ pose }: { pose: Pose }) {
-  const [id, x, y, height, tilt] = pose;
+function Sticker({ id, cycle }: { id: StickerId; cycle?: () => void }) {
+  const [file, label] = art[id];
+  const ref = useRef<HTMLButtonElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
 
-  function move(button: HTMLButtonElement, left: number, top: number) {
-    const frame = button.parentElement!.getBoundingClientRect();
-    const width = button.offsetWidth;
-    const angle = Math.abs(tilt) * Math.PI / 180;
-    const halfWidth = (width * Math.cos(angle) + height * Math.sin(angle)) / 2;
-    const margin = halfWidth + 6;
-    const right = Math.min(frame.width, document.documentElement.clientWidth - frame.left - margin);
-    button.style.left = Math.max(margin - frame.left, Math.min(left, right)) + "px";
-    button.style.top = Math.max(height / 2 - 40, Math.min(top, frame.height - height / 2 + 18)) + "px";
-  }
+  useEffect(() => {
+    const reset = () => ref.current?.style.removeProperty("translate");
+    window.addEventListener("resize", reset);
+    return () => window.removeEventListener("resize", reset);
+  }, []);
 
   function grab(event: PointerEvent<HTMLButtonElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0 || event.pointerType === "touch" || matchMedia(tapLayout).matches) return;
     const button = event.currentTarget;
+    const box = button.getBoundingClientRect();
     button.setPointerCapture(event.pointerId);
-    drag.current = { x: event.clientX - button.offsetLeft, y: event.clientY - button.offsetTop };
+    drag.current = { x: event.clientX - box.left - box.width / 2, y: event.clientY - box.top - box.height / 2 };
   }
 
   function nudge(event: KeyboardEvent<HTMLButtonElement>) {
@@ -103,18 +64,19 @@ function DraggableSticker({ pose }: { pose: Pose }) {
     const dy = event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0;
     if (!dx && !dy) return;
     event.preventDefault();
-    const button = event.currentTarget;
-    move(button, button.offsetLeft + dx, button.offsetTop + dy);
+    const box = event.currentTarget.getBoundingClientRect();
+    move(event.currentTarget, box.left + box.width / 2 + dx, box.top + box.height / 2 + dy);
   }
 
   return (
     <button
       type="button"
-      className="about-sticker"
-      aria-label={labels[id]}
-      aria-describedby="sticker-instructions"
-      title={`${labels[id]} · drag to move, double-click to reset`}
-      style={{ "--x": x + "px", "--y": y + "%", "--tilt": tilt + "deg" } as CSSProperties}
+      ref={ref}
+      className={`sticker ${id}`}
+      aria-label={label}
+      aria-controls="note"
+      aria-expanded={false}
+      aria-description="Drag or use the arrow keys to move. Double-click or press Enter to reset."
       onPointerDown={grab}
       onPointerMove={(event) => {
         if (drag.current && event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -124,24 +86,22 @@ function DraggableSticker({ pose }: { pose: Pose }) {
       onLostPointerCapture={() => { drag.current = null; }}
       onKeyDown={nudge}
       onClick={(event) => {
-        if (event.detail === 0 || event.detail === 2) {
-          event.currentTarget.style.removeProperty("left");
-          event.currentTarget.style.removeProperty("top");
-        }
+        if (event.detail === 0 || event.detail === 2) event.currentTarget.style.removeProperty("translate");
+        if (matchMedia(tapLayout).matches) cycle?.();
       }}
     >
-      <img src={`/about/${id}.webp`} alt="" height={height} draggable={false} loading="lazy" />
+      <img data-sticker={id} src={`/about/${file}.webp`} alt="" draggable={false} loading="lazy" />
     </button>
   );
 }
 
-export function DesktopStickers() {
+export function Stickers({ group }: { group: keyof typeof groups }) {
+  const [flipped, setFlipped] = useState(false);
+  const ids = groups[group];
+  const cycle = ids.length > 1 ? () => setFlipped((old) => !old) : undefined;
   return (
-    <div className="desktop-stickers" role="group" aria-label="Hobbies">
-      <span id="sticker-instructions" className="visually-hidden">
-        Drag or use the arrow keys to move. Double-click or press Enter to reset.
-      </span>
-      {positions.map((pose) => <DraggableSticker key={pose[0]} pose={pose} />)}
+    <div className={`cutouts ${group}`} data-flipped={flipped}>
+      {ids.map((id) => <Sticker key={id} id={id} cycle={cycle} />)}
     </div>
   );
 }

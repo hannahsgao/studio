@@ -1,136 +1,112 @@
-.about-copy {
+/* Reserve space by the corresponding lines of text. On wider screens two
+   pairs have room to sit in the left margin instead. */
+.cutouts {
   position: relative;
+  float: right;
+  z-index: 1;
+  margin: 0 0 0 12px;
+  isolation: isolate;
 }
 
-.about-sticker,
-.sticker-stack {
+.cutouts:has(.sticker:is(:hover, :focus-visible, :active)) { z-index: 2; }
+
+.sticker {
+  --near: var(--inset, 0px);
+  --far: calc(100% - var(--width) - var(--near));
   position: absolute;
+  left: var(--near);
+  width: var(--width);
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
+  color: inherit;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
-.about-sticker img,
-.sticker-stack img {
-  display: block;
-  width: auto;
-  pointer-events: none;
-  filter: drop-shadow(0 1px 1.25px #24160429) drop-shadow(0 2px 3px #26160510);
-}
+.sticker + .sticker { left: var(--far); }
+.sticker:active { cursor: grabbing; }
+.sticker:is(:hover, :active, :focus-visible, [aria-expanded="true"]) { z-index: 2; }
+.sticker:focus-visible { outline: 1px dotted currentColor; outline-offset: 4px; }
 
-.about-sticker:focus-visible,
-.sticker-stack:focus-visible {
-  outline: 1px dotted currentColor;
-  outline-offset: 4px;
-}
-
-.desktop-stickers {
+.sticker img {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   pointer-events: none;
+  filter: drop-shadow(0 2px 2px #2918091c);
+  rotate: var(--angle);
 }
 
-.about-sticker {
-  left: var(--x);
-  top: var(--y);
-  transform: translate(-50%, -50%);
-  touch-action: none;
-  pointer-events: auto;
-  cursor: grab;
+.cutouts.typing { width: 99px; height: 50px; margin-right: 2%; }
+.sticker.eva { --width: 99px; --angle: -9deg; top: -7px; height: 47px; }
+.cutouts.oils { width: 101px; height: 95px; margin-right: 4px; }
+.sticker.palette { --width: 72px; --angle: -10deg; top: 37px; height: 48px; }
+.sticker.brushes { --width: 51px; --angle: 11deg; top: 3px; height: 68px; }
+.cutouts.strings { width: 110px; height: 119px; margin: 4px 5% 0 12px; }
+.sticker.guitar { --width: 44px; --angle: -17deg; --inset: 9px; top: 0; height: 106px; }
+.sticker.acoustic { --width: 47px; --angle: 13deg; --inset: 6px; top: 11px; height: 105px; }
+.cutouts.yarn { width: 107px; height: 85px; clear: right; margin-top: 8px; }
+.sticker.hat { --width: 59px; --angle: -9deg; top: 0; height: 67px; }
+.sticker.mudkip { --width: 47px; --angle: 9deg; top: 18px; height: 62px; }
+.cutouts.ceramic { width: 66px; height: 59px; margin-right: 12%; }
+.sticker.mug { --width: 56px; --angle: 9deg; top: 1px; height: 54px; }
+
+@media (min-width: 1060px) {
+  .cutouts.oils, .cutouts.yarn { position: absolute; float: none; margin: 0; }
+  .cutouts.oils { top: -10px; right: calc(100% + 21px); }
+  .cutouts.yarn { bottom: -4px; right: calc(100% + 28px); }
 }
 
-.about-sticker img {
-  transform: rotate(var(--tilt));
+@media (min-width: 1180px) {
+  .cutouts.strings { margin-right: 1%; }
 }
 
-.about-sticker:active { cursor: grabbing; }
-.about-sticker:is(:hover, :active, :focus-visible) { z-index: 1; }
-.about-sticker:is(:hover, :active, :focus-visible) img {
-  transform: rotate(calc(.78 * var(--tilt))) scale(1.07);
+@media (min-width: 601px) and (max-width: 1179px) {
+  .cutouts.ceramic { margin-right: 3%; }
 }
 
-.sticker-stack { display: none; }
-
-/* Match the breakpoint at which the site navigation leaves the sidebar. */
-@media (width < 900px), (height < 480px) {
-  .desktop-stickers { display: none; }
-  .about-page .about-copy {
-    --sticker-unit: clamp(.8px, calc((100vw - 44px) / 346), 1.14px);
-    --music-space: clamp(83px, 25vw, 120px);
-    max-width: 448px;
-    gap: 0;
-    margin-top: 58px;
-  }
-
-  main.about-page { padding-bottom: 45px; }
-  .about-copy .about-section { display: block; }
-  .about-copy .about-hello {
-    position: relative;
-    margin-bottom: 31px;
-  }
-  .about-copy .about-hello + p { text-wrap: balance; }
-  .about-copy .about-current {
-    position: relative;
-    margin: 15px 0 clamp(40px, 11vw, 55px);
-    min-height: 70px;
-    padding-right: var(--music-space);
-    text-wrap: pretty;
-  }
-  .about-list li:nth-last-child(-n+2) { padding-right: 74px; }
-  .about-copy .about-divider { margin: 38px 0 25px; }
-  .about-divider + .about-section p {
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-  }
-  .about-divider + .about-section p:first-child a { white-space: nowrap; }
-
-  .sticker-stack {
-    --unit: var(--sticker-unit);
-    display: block;
-    /* The brushes extend into the next positioned list item. */
-    z-index: 1;
-    cursor: pointer;
-    touch-action: manipulation;
-    transform: translateY(-50%);
-  }
-  .sticker-stack img {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-  }
-  .sticker-stack--favorites {
-    top: 0;
-    right: 2px;
-    width: calc(104 * var(--unit));
-    height: calc(71 * var(--unit));
-  }
-  .sticker-stack--music {
-    --unit: min(var(--sticker-unit), calc(var(--music-space) / 99));
-    top: 53%;
-    right: 2px;
-    width: calc(88 * var(--unit));
-    height: calc(98 * var(--unit));
-  }
-  .sticker-stack--painting {
-    --unit: min(var(--sticker-unit), 1px);
-    top: calc(34 * var(--unit));
-    right: -4px;
-    width: calc(82 * var(--unit));
-    height: calc(71 * var(--unit));
-  }
-  .sticker-stack:active img:last-child { scale: .93; }
+@media (max-width: 1059px) {
+  .cutouts.typing { margin-right: 1%; }
+  .cutouts.strings { margin-right: 0; }
 }
 
-@media (max-width: 350px) {
-  .about-copy .about-hello { margin-bottom: 27px; }
-  .about-list li:nth-last-child(-n+2) { padding-right: 67px; }
+@media (max-width: 600px) {
+  .cutouts.typing { width: 81px; height: 48px; }
+  .sticker.eva { --width: 81px; top: -5px; }
+  .cutouts.oils { width: 79px; height: 76px; margin: 0 4px 0 10px; }
+  .sticker.palette { --width: 56px; top: 24px; }
+  .sticker.brushes { --width: 44px; height: 54px; }
+  .cutouts.strings { width: 90px; height: 99px; margin: 4px 4px 2px 9px; }
+  .sticker.guitar { --inset: 0px; height: 87px; }
+  .sticker.acoustic { --width: 44px; --inset: 0px; height: 88px; }
+  .cutouts.yarn { width: 95px; height: 77px; margin: 10px 2px 0 10px; }
+  .sticker.hat { --width: 50px; height: 57px; }
+  .sticker.mudkip { --width: 44px; height: 51px; }
+  .cutouts.ceramic { width: 48px; height: 48px; margin: 0 3px 0 8px; }
+  .sticker.mug { --width: 47px; height: 45px; }
+}
+
+/* Keep both stickers tappable while cycling their positions. */
+@media (width < 900px), (height < 480px), (hover: none) {
+  .sticker { cursor: pointer; }
+  .cutouts[data-flipped="true"] .sticker:first-child { left: var(--far); }
+  .cutouts[data-flipped="true"] .sticker:last-child { left: var(--near); }
+  .cutouts[data-flipped="true"] img { rotate: calc(-1 * var(--angle)); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sticker { transition: left 160ms ease-out; }
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .about-sticker img, .sticker-stack img {
-    transition: transform 220ms ease, height 220ms ease, scale 130ms ease;
-  }
+  .sticker img { transition: transform 130ms ease-out, rotate 160ms ease-out; }
+  .sticker:is(:focus-visible, [aria-expanded="true"]) img { transform: translateY(-2px) scale(1.06); }
 }

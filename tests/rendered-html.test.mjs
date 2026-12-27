@@ -63,29 +63,70 @@ test("the site starts light and restores only a saved dark preference before ren
 
 test("the front door is the about page, also at /about", async () => {
   for (const path of ["/", "/about"]) {
-    const html = await page(path);
+    const html = (await page(path)).replace(/<!--.*?-->/gs, "");
     assert.match(html, /<title>hannah gao ✶<\/title>/);
     assert.match(html, /aria-label="About Hannah Gao"/);
     assert.match(html, /src="\/artwork\/studio-pic\.jpg"/);
-    assert.match(html, /<h2>home studio \(basement closet\)<\/h2><p>2024<\/p>/);
-    assert.equal(html.match(/<ul[^>]*class="about-list"[^>]*>([\s\S]*?)<\/ul>/)[1].match(/<li>/g).length, 4);
-    assert.match(html, /href="mailto:hannahgaoart@gmail\.com"/);
+    assert.match(html, /<figcaption[^>]*>home studio \(basement closet\), 2024<\/figcaption>/);
+    assert.doesNotMatch(html, /class="choose"|data-version=|href="[^"]*\/lists\b|artists i listen to|adrianne lenker/i);
     assert.doesNotMatch(html, /class="gallery gallery--/);
     assertNavigation(html, "about");
+
+    const main = html.match(/<main\b[^>]*>(.*?)<\/main>/s)[1];
+    const plain = (markup) => markup.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'").replace(/\s+/g, " ").trim();
+    assert.ok(plain(main).includes("i grew up in indiana, and i'm a junior at stanford studying math, cs, and a bit of art practice. currently working on dots at openai full time. some previous quests include:"));
+    assert.deepEqual([...main.matchAll(/<h2>(.*?)<\/h2>/gs)].map(([, title]) => title), ["work", "play"]);
+    const items = (section) => [...section.matchAll(/<li\b[^>]*>(.*?)<\/li>/gs)].map(([, item]) => plain(item));
+    assert.deepEqual(items(main.match(/<section class="work">(.*?)<\/section>/s)[1]), [
+      "memory and personalization at openai",
+      "co-directed sponsorships for treehacks ’26",
+      "interviewed sam altman in front of 1300 hackers",
+      "design engineered at Poke",
+      "branding for treehacks ’25",
+      "oil painting full time-ish in my basement closet",
+      "three national scholastic medals in art and writing",
+      "tiktok micro influencing (16k+ followers, 4.5m+ views)",
+    ]);
+    const play = main.match(/<section class="play">(.*?)<\/section>/s)[1];
+    assert.deepEqual(items(play), [
+      "hiking + backpacking + touching grass",
+      "playing guitar, jamming with friends",
+      "updating my travel sketchbook",
+      "crocheting pokémon and hats for my cat",
+      "building keyboards",
+    ]);
+    assert.match(play, /<details><summary>shooting trap back home in indiana<\/summary>.*?state title.*?2021.*?<\/details>/s);
+    assert.deepEqual([...main.matchAll(/<a\b([^>]*)>(.*?)<\/a>/gs)].map(([, tag, text]) => [plain(text), attribute(tag, "href")]), [
+      ["interviewed sam altman", "https://www.youtube.com/watch?v=FjlymGBt-vY"],
+      ["Poke", "https://poke.com/"],
+      ["oil painting", "/gallery"],
+      ["tiktok", "https://www.tiktok.com/@yurtyobain"],
+      ["travel sketchbook", "/sketchbooks"],
+      ["twitter", "https://x.com/hannahgao"],
+      ["instagram", "https://www.instagram.com/hannahsgao/"],
+      ["substack", "https://substack.com/@hannahgao"],
+      ["hannahgaoart@gmail.com", "mailto:hannahgaoart@gmail.com"],
+    ]);
   }
 });
 
-test("About groups the same eight stickers into three tappable stacks on mobile", async () => {
+test("About renders eight labeled stickers and keeps hover previews text-only", async () => {
   const html = await page("/about");
-  const stacks = [...html.matchAll(/<button[^>]*class="sticker-stack [^"]+"[^>]*>([\s\S]*?)<\/button>/g)];
-  const sources = (markup) => [...markup.matchAll(/<img[^>]+src="(\/about\/[^"]+\.webp)"/g)].map((m) => m[1]);
-  const mobile = stacks.flatMap(([, content]) => sources(content));
-  const desktop = html.match(/<div class="desktop-stickers"[^>]*>([\s\S]*?)<\/div>/);
-  assert.deepEqual(stacks.map(([, content]) => sources(content).length), [3, 3, 2]);
-  assert.equal(new Set(mobile).size, 8);
-  assert.ok(desktop);
-  assert.deepEqual(mobile.sort(), sources(desktop[1]).sort());
-  for (const path of mobile) assert.ok(publicFile(path), path);
+  const buttons = [...html.matchAll(/<button\b([^>]*class="sticker [^"]+"[^>]*)>(.*?)<\/button>/gs)];
+  assert.equal(buttons.length, 8);
+  const stickers = buttons.map(([, tag, contents]) => {
+    assert.ok(attribute(tag, "aria-label"));
+    const src = attribute(contents, "src");
+    assert.match(src, /^\/about\/[\w-]+\.webp$/);
+    assert.ok(publicFile(src), src);
+    return src;
+  });
+  assert.equal(new Set(stickers).size, 8);
+  assert.doesNotMatch(html, /data-photos=|\/about\/previews\//);
+  assert.match(html, /<li>hiking \+ backpacking \+ touching grass<\/li>/);
+  assert.match(html, /<li>playing guitar, jamming with friends<\/li>/);
+  assert.match(html, /id="link-preview"/);
+  assert.equal([...html.matchAll(/<img\b/g)].length, 10, "only the signature, studio photo and stickers");
 });
 
 test("the gallery server-renders every grid work in order, with previews and captions", async () => {
