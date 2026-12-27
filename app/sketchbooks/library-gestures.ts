@@ -1,22 +1,26 @@
-// Touch events stay in the document where the contact began, so both the white
-// margin and the embedded reader use this same one-finger dismissal.
+// A drag belongs to the surface it started on, even if it crosses the paper's
+// edge. Only the empty margins (in either document) can dismiss the book.
 export function swipeToShelf(doc: Document, close: () => void) {
   const host = doc.defaultView?.frameElement?.closest<HTMLElement>(".book-frame-host--library")
     ?? doc.querySelector<HTMLElement>(".book-frame-host--library");
+  const page = host?.ownerDocument.defaultView;
   const controller = new AbortController();
   const options = { capture: true, passive: false, signal: controller.signal };
   let drag: { touch: Touch; time: number; pulling: boolean } | null = null;
 
   function reset() {
+    if (drag?.pulling) {
+      host?.removeAttribute("data-pulling");
+      host?.style.removeProperty("--pull-down");
+    }
     drag = null;
-    host?.removeAttribute("data-pulling");
-    host?.style.removeProperty("--pull-down");
   }
   doc.addEventListener("touchstart", event => {
     reset();
     const target = event.target as Element;
-    if (event.touches.length !== 1 || doc.querySelector("dialog[open]") ||
-        target.closest("a, input, select, textarea, .rail, button:not(.leaf)")) return;
+    if (event.touches.length !== 1 || (page && page.scrollY > 0) ||
+        target.closest(".book-frame, .rail, button, a, input, select, textarea, dialog") ||
+        doc.querySelector("dialog[open]")) return;
     drag = { touch: event.touches[0], time: event.timeStamp, pulling: false };
   }, { ...options, passive: true });
   doc.addEventListener("touchmove", event => {
@@ -27,12 +31,6 @@ export function swipeToShelf(doc: Document, close: () => void) {
     if (!drag.pulling) {
       if (Math.max(dx, Math.abs(dy)) < 8) return;
       if (dy < dx * 1.25 || dy <= 0) { reset(); return; }
-      // Release the reader's existing page-turn press before taking the drag.
-      // This also prevents a short, abandoned pull from becoming a tap to zoom.
-      const held = drag;
-      drag = null;
-      (held.touch.target as Element).closest(".book-frame")?.dispatchEvent(new Event("touchcancel"));
-      drag = held;
       drag.pulling = true;
       host?.setAttribute("data-pulling", "");
     }

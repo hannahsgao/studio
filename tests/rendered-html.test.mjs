@@ -9,7 +9,7 @@ import { createWheelNavigation } from "../app/gallery-input.ts";
 import { restoreTheme, themePreference } from "../app/theme.ts";
 import { runInNewContext } from "node:vm";
 
-import { createWheelTurns, oneSpreadPerSwipe } from "../app/sketchbooks/library-gestures.ts";
+import { createWheelTurns, oneSpreadPerSwipe, swipeToShelf } from "../app/sketchbooks/library-gestures.ts";
 
 async function render(pathname) {
   const url = new URL("../dist/server/index.js", import.meta.url);
@@ -429,6 +429,42 @@ test("scrolling a sketchbook settles one spread through diagonal momentum and re
   assert.deepEqual(turns, ["#next", "#prev", "#next"]);
   stop();
   assert.equal(listener, null);
+});
+
+test("only a downward pull in the sketchbook margin at the top returns to the shelf", () => {
+  const page = { scrollY: 0 };
+  const host = {
+    ownerDocument: { defaultView: page },
+    setAttribute() {}, removeAttribute() {},
+    style: { setProperty() {}, removeProperty() {} },
+  };
+  const doc = new EventTarget();
+  doc.querySelector = selector => selector === ".book-frame-host--library" ? host : null;
+  let closes = 0;
+  const stop = swipeToShelf(doc, () => closes++);
+  function pull(start, fingers = 1) {
+    doc.closest = selectors => selectors.split(", ").includes(start) ? doc : null;
+    const touch = { screenX: 120, screenY: 100 };
+    const end = { screenX: 125, screenY: 190 };
+    const send = (type, touches) => doc.dispatchEvent(Object.assign(new Event(type, { cancelable: true }),
+      { touches, changedTouches: [end] }));
+    send("touchstart", Array(fingers).fill(touch));
+    const consumed = !send("touchmove", [end]);
+    send("touchend", []);
+    return consumed;
+  }
+  for (const target of [".book-frame", ".rail", "button", "a", "dialog"]) {
+    assert.equal(pull(target), false, target);
+  }
+  assert.equal(pull("margin", 2), false);
+  page.scrollY = 60;
+  assert.equal(pull("margin"), false);
+  assert.equal(closes, 0);
+  page.scrollY = 0;
+  assert.equal(pull("margin"), true);
+  assert.equal(closes, 1);
+  stop();
+  assert.equal(pull("margin"), false);
 });
 
 test("sketchbooks opens on three closed covers that remember their spread", async () => {

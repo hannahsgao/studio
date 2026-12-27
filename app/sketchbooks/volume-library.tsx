@@ -42,11 +42,14 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
   const shelf = useRef<HTMLElement>(null);
   // Turns reported before the reader reaches the requested spread are stale.
   const pending = useRef<Bookmark | null>(null);
+  const lastTurn = useRef<Bookmark | null>(null);
   const state = useRef({ reading, closing });
   useEffect(() => { state.current = { reading, closing }; });
 
   const take = useCallback((next: Bookmark, from: CoverPose | null = null, shelfRect: Rect | null = null, focus = false) => {
-    pending.current = next;
+    // Opening an already preloaded spread won't fire another turn event.
+    const current = lastTurn.current;
+    pending.current = current?.book === next.book && current.page === next.page ? null : next;
     setShared((link) => (link?.book === next.book ? null : link));
     setFocusBook(focus);
     setPlace(next);
@@ -139,6 +142,7 @@ export function VolumeLibrary({ initial }: { initial: Bookmark | null }) {
   }, [isOpen, close]);
 
   function remember(turned: Bookmark) {
+    lastTurn.current = turned;
     // While closing, the address already belongs to the shelf.
     if (state.current.closing || turned.book !== reading?.book) return;
     if (pending.current && pending.current.page !== turned.page) return;

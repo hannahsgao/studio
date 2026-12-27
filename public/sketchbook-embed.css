@@ -83,6 +83,34 @@ html, body { background: transparent; overflow: hidden; overscroll-behavior: non
 [data-dark] .in-hand .book-plane {
   filter: drop-shadow(0 2px 3px #0005) drop-shadow(6px 14px 16px #0006);
 }
+@media (pointer: coarse) {
+  /* A swipe starting at the paper's edge should reach the page, even where
+     an invisible arrow overlaps it. Keep focused arrows above the book. */
+  [data-surface="library"] .reader .step:not(:focus-visible) { z-index: 0; }
+  [data-surface="library"] .book-frame { z-index: 1; }
+
+  /* The reader finishes the previous turn on touchstart and hit-tests again.
+     Anchor that touch to the plane so removing the old leaf can't swallow
+     the rest of a quick second swipe. */
+  [data-surface="library"] .leaves[aria-busy] { pointer-events: none; }
+  /* Filtering the whole plane re-blurs every moving page and filmstrip
+     preview. Give the spread a static shadow instead. Single covers leave
+     half the plane empty and the reader offsets them by a quarter spread. */
+  [data-surface="library"] .book-plane,
+  [data-surface="library"] .in-hand .book-plane {
+    filter: none;
+    transition: none;
+  }
+  [data-surface="library"] .book-plane::before {
+    content: "";
+    position: absolute;
+    inset: 1px max(1px, 2 * var(--offset, 0%)) 1px max(1px, -2 * var(--offset, 0%));
+    border-radius: 4%;
+    box-shadow: 0 1px 2px #25222024, 3px 6px 9px #2522201c;
+    pointer-events: none;
+  }
+  [data-dark] .book-plane::before { box-shadow: 0 1px 2px #0007, 3px 6px 9px #0005; }
+}
 [data-dark] .reader .thumb[aria-current="page"] img { outline-color: var(--accent); }
 [data-surface="library"] .reader .rail {
   --pitch: 26px;
