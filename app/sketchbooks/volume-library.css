@@ -220,6 +220,24 @@ body:has(.book-frame-host--library iframe[data-zooming]) { overflow: hidden; }
     margin-inline: calc(4px - var(--page-gutter));
   }
 }
+/* Let the spread sit near the visual center in portrait. The spacers yield
+   first on shorter phones so the filmstrip always stays within reach. */
+@media (pointer: coarse) and (orientation: portrait) {
+  .volume-desk:not([data-away]) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .volume-desk::before { content: ""; flex: 1; }
+  .volume-desk::after { content: ""; flex: 2; }
+  .book-frame-host--library { flex: none; }
+}
+@media (pointer: coarse) {
+  .reader-cover {
+    top: calc(50% - 27px);
+    width: min(calc(50cqw - 12px), calc((100cqh - 80px) * var(--cover-ratio)));
+  }
+}
 @media (max-height: 600px) {
   .library-page[data-reading="true"] .volume-library {
     padding-block: 0 max(8px, env(safe-area-inset-bottom));

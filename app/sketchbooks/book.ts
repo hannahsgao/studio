@@ -5,9 +5,9 @@ export type Volume = keyof typeof volumes;
 export type Bookmark = { book: Volume; page: number };
 export const bookIds: Volume[] = ["minimole", "s2", "s1"];
 
-export function readerUrl({ book, page }: Bookmark) {
+export function readerUrl({ book, page }: Bookmark, path = "/sketchbook/") {
   const query = book === "minimole" ? "" : `?book=${book}`;
-  return `/sketchbook/${query}#page=${page}`;
+  return `${path}${query}#page=${page}`;
 }
 
 export function validBookmark(value: unknown): value is Bookmark {

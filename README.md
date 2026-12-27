@@ -24,3 +24,11 @@ npm test      # build, then render-and-assert tests
 ```
 
 Requires Node.js 22.13 or newer.
+
+## Sketchbooks on touch screens
+
+The separately published `/sketchbook/` reader supplies the scans, zoom, and book data.
+The site uses `public/sketchbooks/touch.html` to load that reader with touch-specific
+page turns and thumbnail scrolling. When upgrading the reader, match the three import
+map keys to the versioned imports in its `viewer.js`. Check a horizontal turn and
+thumbnail drag in mobile Safari after publishing.

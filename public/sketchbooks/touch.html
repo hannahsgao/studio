@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-surface="library" data-touch>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Sketchbooks</title>
+  <script>
+    if (self === top) location.replace("/sketchbooks" + location.search + location.hash);
+  </script>
+  <!-- The photographs, book order, zoom and page cache come from the published
+       reader. Match its edition when updating these three module overrides. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "/sketchbook/swipe-touch.js?v=88b8e268a502fca6": "/sketchbooks/touch-pages.js",
+      "/sketchbook/turn.js?v=88b8e268a502fca6": "/sketchbooks/paper.js",
+      "/sketchbook/filmstrip.js?v=88b8e268a502fca6": "/sketchbooks/touch-strip.js"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="/sketchbook/viewer.css?v=88b8e268a502fca6">
+  <link rel="stylesheet" href="/sketchbook/zoom.css?v=88b8e268a502fca6">
+  <link rel="stylesheet" href="/sketchbook-embed.css">
+  <link rel="stylesheet" href="/sketchbooks/touch-strip.css">
+</head>
+<body>
+  <main class="reader" aria-labelledby="book-title">
+    <header class="mast">
+      <h1 id="book-title">Sketchbook</h1>
+      <nav id="books">
+        <a data-key="minimole" data-dir="./" href="?book=minimole"><span>minimole</span></a>
+        <a data-key="s1" data-dir="books/s1/" href="?book=s1"><span>2020-2023</span></a>
+        <a data-key="s2" data-dir="books/s2/" href="?book=s2"><span>2023-2025</span></a>
+      </nav>
+      <a id="permalink" href="#page=1">Copy page link</a>
+      <button id="expand" type="button">Fullscreen</button>
+    </header>
+    <section class="reading-space" aria-label="Open book" aria-describedby="instructions">
+      <p id="instructions" class="sr-only">Swipe left or right or tap a corner to turn a page. Tap the drawing for a close-up. Browse with the thumbnail strip below.</p>
+      <div class="book-frame">
+        <div class="book-object">
+          <div class="book-plane" id="plane">
+            <div id="leaves" class="leaves"></div>
+            <div id="turn-layer" class="turn-layer" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+      <button class="step prev" id="prev" aria-label="Previous spread" disabled>←</button>
+      <button class="step next" id="next" aria-label="Next spread" disabled>→</button>
+      <div class="reading-message" id="message" role="status"></div>
+    </section>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <footer class="folio">
+      <div class="folio-line">
+        <div class="position" aria-live="polite" aria-atomic="true">
+          <span id="page-label"></span> <span id="page-current"></span> of <span id="page-total">—</span>
+        </div>
+      </div>
+      <nav id="rail" class="rail" aria-label="Page thumbnails"></nav>
+    </footer>
+  </main>
+  <script type="module" src="/sketchbook/viewer.js?v=88b8e268a502fca6"
+    onerror="location.replace('/sketchbook/' + location.search + location.hash)"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@ export function moveReader(doc: Document, win: Window, place: Bookmark) {
   const current = doc.querySelector<HTMLElement>("#books [aria-current]");
   if (!current) return false;
   if (current.dataset.key !== place.book || win.location.hash !== `#page=${place.page}`) {
-    win.history.replaceState(null, "", readerUrl(place));
+    win.history.replaceState(null, "", readerUrl(place, win.location.pathname));
     win.dispatchEvent(new Event("popstate"));
   }
   return true;
@@ -40,6 +40,10 @@ export function BookFrame({ start, target, surface, shown = true, inert = false,
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [position, setPosition] = useState(start);
+  // The library mounts after hydration. Keep the same reader through rotation,
+  // including when a tablet gains or loses a pointing device.
+  const [touch, setTouch] = useState(() => surface === "library" && typeof window !== "undefined" &&
+    matchMedia("(pointer: coarse)").matches && HTMLScriptElement.supports?.("importmap"));
   const callbacks = useRef({ onTurn, onEscape, onReader });
   useEffect(() => { callbacks.current = { onTurn, onEscape, onReader }; });
 
@@ -54,7 +58,11 @@ export function BookFrame({ start, target, surface, shown = true, inert = false,
       const win = element?.contentWindow;
       if (!element || !doc || !win || doc.URL === "about:blank") return;
       const permalink = doc.getElementById("permalink");
-      if (!permalink) { setFailed(true); return; }
+      if (!permalink) {
+        if (touch) setTouch(false);
+        else setFailed(true);
+        return;
+      }
 
       doc.documentElement.dataset.surface = surface;
       // The outer page owns Back; the reader would add an entry for every leaf.
@@ -135,7 +143,7 @@ export function BookFrame({ start, target, surface, shown = true, inert = false,
       element.removeEventListener("load", connect);
       disconnect();
     };
-  }, [surface]);
+  }, [surface, touch]);
 
   const targetBook = target?.book;
   const targetPage = target?.page;
@@ -162,9 +170,10 @@ export function BookFrame({ start, target, surface, shown = true, inert = false,
         <p className="book-error">The reader could not open. <a href={libraryUrl(target ?? position)}>Try again ↗</a></p>
       ) : (
         <iframe
+          key={touch ? "touch" : "standard"}
           ref={frame}
           inert={inert}
-          src={readerUrl(start)}
+          src={readerUrl(start, touch ? "/sketchbooks/touch.html" : undefined)}
           title={`${volumes[position.book].title} — interactive sketchbook`}
           allowFullScreen
         />

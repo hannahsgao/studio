@@ -1,0 +1,38 @@
+[data-surface="library"] .reader .folio { padding: 0; }
+#rail {
+  --pitch: 36px;
+  height: 54px;
+  min-height: 54px;
+  padding-block: 0;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  -webkit-touch-callout: none;
+}
+#rail, #rail .thumb { touch-action: pan-x pinch-zoom; }
+#rail .thumb {
+  height: 100%;
+  scroll-snap-align: center;
+}
+#rail .thumb img {
+  width: 22px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 1px;
+  box-shadow: 0 1px 2px #201b141c;
+  filter: none;
+  outline: none;
+  opacity: .65;
+  transform: none;
+  transition: transform 140ms ease-out, opacity 140ms ease-out;
+}
+#rail:not([data-browsing]) .thumb.in-spread img { opacity: .93; }
+#rail:not([data-browsing]) .thumb[aria-current="page"] img,
+#rail .thumb[data-nearest] img {
+  opacity: 1;
+  outline: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  outline-offset: 2px;
+  transform: translateY(-1px) scale(1.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  #rail .thumb img { transition: none; }
+}

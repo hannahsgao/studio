@@ -5,10 +5,12 @@ export function swipeToShelf(doc: Document, close: () => void) {
     ?? doc.querySelector<HTMLElement>(".book-frame-host--library");
   const page = host?.ownerDocument.defaultView;
   const controller = new AbortController();
-  const options = { capture: true, passive: false, signal: controller.signal };
+  let pull: AbortController | undefined;
   let drag: { touch: Touch; time: number; pulling: boolean } | null = null;
 
   function reset() {
+    pull?.abort();
+    pull = undefined;
     if (drag?.pulling) {
       host?.removeAttribute("data-pulling");
       host?.style.removeProperty("--pull-down");
@@ -22,8 +24,15 @@ export function swipeToShelf(doc: Document, close: () => void) {
         target.closest(".book-frame, .rail, button, a, input, select, textarea, dialog") ||
         doc.querySelector("dialog[open]")) return;
     drag = { touch: event.touches[0], time: event.timeStamp, pulling: false };
-  }, { ...options, passive: true });
-  doc.addEventListener("touchmove", event => {
+    // Keep non-passive listeners off ordinary paper and filmstrip gestures.
+    pull = new AbortController();
+    const options = { capture: true, passive: false, signal: pull.signal };
+    doc.addEventListener("touchmove", move, options);
+    doc.addEventListener("touchend", release, options);
+    doc.addEventListener("touchcancel", reset, options);
+  }, { capture: true, passive: true, signal: controller.signal });
+
+  function move(event: TouchEvent) {
     if (!drag || event.touches.length !== 1) return;
     const point = event.touches[0];
     const dx = Math.abs(point.screenX - drag.touch.screenX);
@@ -37,8 +46,8 @@ export function swipeToShelf(doc: Document, close: () => void) {
     if (event.cancelable) event.preventDefault();
     event.stopPropagation();
     host?.style.setProperty("--pull-down", Math.max(0, Math.min(dy * .4, 68)) + "px");
-  }, options);
-  doc.addEventListener("touchend", event => {
+  }
+  function release(event: TouchEvent) {
     if (!drag?.pulling) { reset(); return; }
     const end = event.changedTouches[0];
     const dy = end.screenY - drag.touch.screenY;
@@ -48,8 +57,7 @@ export function swipeToShelf(doc: Document, close: () => void) {
     event.stopPropagation();
     if (dy > dx * 1.2 && (dy >= 64 || (dy >= 36 && speed > .45))) close();
     reset();
-  }, options);
-  doc.addEventListener("touchcancel", reset, options);
+  }
   return () => { controller.abort(); reset(); };
 }
 

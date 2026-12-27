@@ -10,6 +10,7 @@ import { restoreTheme, themePreference } from "../app/theme.ts";
 import { runInNewContext } from "node:vm";
 
 import { createWheelTurns, oneSpreadPerSwipe, swipeToShelf } from "../app/sketchbooks/library-gestures.ts";
+import { attachPageSwipe, releasePage } from "../public/sketchbooks/touch-pages.js";
 
 async function render(pathname) {
   const url = new URL("../dist/server/index.js", import.meta.url);
@@ -429,6 +430,49 @@ test("scrolling a sketchbook settles one spread through diagonal momentum and re
   assert.deepEqual(turns, ["#next", "#prev", "#next"]);
   stop();
   assert.equal(listener, null);
+});
+
+test("a slow page can be put back, a short flick turns it, and a reversal cancels", () => {
+  assert.equal(releasePage(15, 370, 1.5), false);
+  assert.equal(releasePage(76, 370, 0), false);
+  assert.equal(releasePage(76, 370, .55), true);
+  assert.equal(releasePage(175, 370, 0), true);
+  assert.equal(releasePage(175, 370, -.55), false);
+});
+
+test("mobile paper tracks the finger across the full spread and leaves vertical motion alone", () => {
+  const listeners = {};
+  const frame = {
+    addEventListener(name, callback) { listeners[name] = callback; },
+    getBoundingClientRect: () => ({ width: 360 }),
+    ownerDocument: { defaultView: new EventTarget() },
+  };
+  const leaf = { isConnected: true, getBoundingClientRect: () => ({ left: 180, top: 0, width: 180, height: 275 }) };
+  const turns = [], taps = [], motion = [];
+  attachPageSwipe(frame, {
+    afterHome: fn => fn(), press: () => leaf, corner: () => 0, tap: () => taps.push(true),
+    begin: dir => ({ dir }), draw: (_, fraction) => motion.push(fraction),
+    finish: (state, commit) => turns.push([state.dir, commit]),
+  });
+  function touch(name, x, y, timeStamp) {
+    const points = [{ clientX: x, clientY: y }];
+    listeners[name]({ touches: points, changedTouches: points, timeStamp });
+  }
+  touch("touchstart", 300, 150, 0);
+  touch("touchmove", 290, 60, 70);
+  touch("touchend", 150, 40, 200);
+  assert.deepEqual([turns, taps, motion], [[], [], []]);
+  touch("touchstart", 300, 150, 250);
+  touch("touchmove", 210, 160, 350);
+  assert.deepEqual(motion, [.25]);
+  touch("touchend", 120, 158, 460);
+  touch("touchstart", 300, 150, 500);
+  touch("touchmove", 155, 140, 590);
+  listeners.touchcancel();
+  touch("touchstart", 300, 150, 700);
+  touch("touchend", 302, 152, 740);
+  assert.deepEqual(turns, [[1, true], [1, false]]);
+  assert.equal(taps.length, 1);
 });
 
 test("only a downward pull in the sketchbook margin at the top returns to the shelf", () => {
