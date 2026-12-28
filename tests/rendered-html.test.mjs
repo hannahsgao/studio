@@ -130,7 +130,7 @@ test("About bullets start with the selected stills and defer motion until intera
   const albums = {
     sponsorship: ["S19", "S05", "S06"],
     poke: ["P01"],
-    branding: ["B36", "B01", "B11"],
+    branding: ["treehacks-25-site", "treehacks-25-mountains", "treehacks-25-rings", "B03", "B36", "B01", "B11"],
     art: ["genesis-640", "blame-640", "anubis-dream-640"],
     hiking: ["H06", "H04", "H30"],
     sketchbook: ["tre-cime", "yosemite", "boston"],

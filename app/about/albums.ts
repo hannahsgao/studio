@@ -21,11 +21,15 @@ export const albums = {
     prints: [["P01", "drawing on the whiteboard at Poke", 11, 5, 128, 222, -3, 1]],
   },
   branding: {
-    width: 370, height: 200,
+    width: 468, height: 266,
     prints: [
-      ["B36", "a robot wearing our TreeHacks tote", 121, 3, 103, 191, -2, 3, 44],
-      ["B01", "TreeHacks valentines", 12, 26, 129, 156, -9, 1],
-      ["B11", "the TreeHacks ’25 installation", 202, 56, 157, 116, 7, 2],
+      ["treehacks-25-site", "Hoover Tower on the TreeHacks ’25 homepage", 98, 9, 198, 117, -2, 4],
+      ["treehacks-25-mountains", "hand-drawn mountains and binary digits", 36, 122, 130, 130, -5, 5],
+      ["treehacks-25-rings", "tree rings and circuits drawn for TreeHacks", 160, 124, 132, 132, 3, 6],
+      ["B03", "our photo booth strip with the illustrated tower", 376, 36, 76, 210, 7, 7],
+      ["B36", "a robot wearing our TreeHacks tote", 293, 101, 84, 156, 4, 3, 44],
+      ["B01", "TreeHacks valentines", 12, 31, 110, 128, -9, 1],
+      ["B11", "the TreeHacks ’25 installation", 270, 25, 136, 105, 5, 2],
     ],
   },
   art: {
