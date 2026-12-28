@@ -80,7 +80,8 @@ export default function AboutPage() {
             <div className="end">
               <p>
                 you can find me on <a href={links.twitter}>twitter</a>,{" "}
-                <a href={links.instagram}>instagram</a>, and <a href={links.substack}>substack</a>,
+                <a href={links.instagram}>instagram</a>, <a href={links.tiktok}>tiktok</a>,{" "}
+                and <a href={links.substack}>substack</a>,
               </p>
               <p>or email me at <a href={links.email}>hannahgaoart@gmail.com</a>.</p>
             </div>

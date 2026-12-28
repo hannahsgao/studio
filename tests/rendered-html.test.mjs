@@ -118,6 +118,7 @@ test("the front door is the about page, also at /about", async () => {
       ["writing, sometimes", "/blog"],
       ["twitter", "https://x.com/hannahgao"],
       ["instagram", "https://www.instagram.com/hannahsgao/"],
+      ["tiktok", "https://www.tiktok.com/@yurtyobain"],
       ["substack", "https://substack.com/@hannahgao"],
       ["hannahgaoart@gmail.com", "mailto:hannahgaoart@gmail.com"],
     ]);
