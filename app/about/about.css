@@ -30,10 +30,9 @@
 }
 
 @media (min-width: 900px) and (min-height: 480px) {
-  /* Start the photo level with the signature, clear of the theme switch. */
+  /* Start the photo level with the signature. */
   main.about-page {
     padding-top: calc(var(--header-height) / 2);
-    padding-right: calc(var(--page-gutter) + 36px);
   }
 }
 

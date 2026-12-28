@@ -15,6 +15,8 @@
 /* Keep a full touch target around the small icon. */
 .theme-toggle {
   position: relative;
+  /* Align with the handwriting, above the midpoint of the long pen strokes. */
+  top: -5px;
   display: grid;
   place-items: center;
   width: 44px;
@@ -42,8 +44,16 @@
 }
 
 @media (min-width: 900px) and (min-height: 480px) {
-  .theme-toggle { grid-area: 1 / 2; justify-self: end; }
-  .site-view-control + .theme-toggle { grid-column: 3; }
+  /* Share the top of the sidebar without crowding the signature or the art. */
+  .signature-slot {
+    grid-area: 1 / 1;
+    width: min(160px, calc(var(--sidebar-width) - 52px));
+  }
+  .theme-toggle {
+    grid-area: 1 / 1;
+    justify-self: end;
+    margin-right: 4px;
+  }
 }
 
 @media (scripting: none) {
