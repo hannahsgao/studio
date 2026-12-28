@@ -1,6 +1,10 @@
-.about-page .about-hero {
-  width: min(100%, calc(70svh * 4 / 3));
-  margin-inline: auto;
+.about-page .about-content { margin-inline: 0; }
+
+.about-page .about-hero img {
+  aspect-ratio: 2.62;
+  max-height: none;
+  object-fit: cover;
+  object-position: 50% 48%;
 }
 
 .about-hero figcaption {
@@ -11,24 +15,17 @@
 }
 
 .about-page .about-copy {
-  display: flex;
-  flex-direction: column;
-  margin: 32px auto 0;
-  width: min(100%, 610px);
+  margin: 32px 0 0;
+  width: 100%;
   gap: 21px;
+  grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
-}
-
-.about-copy > :is(section, div) {
-  position: relative;
-  display: flow-root;
 }
 
 .about-copy :is(h1, h2) { margin: 0; font: inherit; }
 .about-copy h1 { margin-bottom: 10px; }
-.about-copy .intro p { text-wrap: balance; }
-.about-copy .about-list { margin-top: 1px; }
-.about-copy .hobbies { margin-top: 0; }
+.about-copy .intro p { max-width: 44em; text-wrap: pretty; }
+.about-copy .about-list { margin-top: 5px; }
 .about-copy li { text-wrap: pretty; }
 
 .about-copy .end::before {
@@ -39,8 +36,26 @@
   margin-bottom: 16px;
 }
 
-@media (max-width: 1059px) {
-  .about-page .about-copy { gap: 19px; }
+@media (min-width: 900px) and (min-height: 480px) {
+  /* Start the banner level with the signature, clear of the theme switch. */
+  main.about-page {
+    padding-top: calc(var(--header-height) / 2);
+    padding-right: calc(var(--page-gutter) + 36px);
+  }
+}
+
+@media (min-width: 720px) {
+  .about-page .about-copy {
+    grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
+    gap: clamp(22px, 2vw, 28px) clamp(40px, 4.25vw, 57px);
+  }
+  .about-copy :is(.intro, .end, .studio-row) { grid-column: 1 / -1; }
+  .about-copy .about-list li { padding-left: 0; }
+  .about-copy .about-list li::before { left: -1.15em; }
+}
+
+@media (max-width: 719px) {
+  .about-page .about-hero img { aspect-ratio: 2.05; }
 }
 
 @media (max-width: 600px) {

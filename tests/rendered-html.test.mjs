@@ -69,13 +69,14 @@ test("the front door is the about page, also at /about", async () => {
     assert.match(html, /aria-label="About Hannah Gao"/);
     assert.match(html, /src="\/artwork\/studio-pic\.jpg"/);
     assert.match(html, /<figcaption[^>]*>home studio \(basement closet\), 2024<\/figcaption>/);
-    assert.doesNotMatch(html, /class="choose"|data-version=|href="[^"]*\/lists\b|artists i listen to|adrianne lenker/i);
+    assert.doesNotMatch(html, /class="choose"|data-version=|href="[^"]*\/lists\b|artists i listen to/i);
     assert.doesNotMatch(html, /class="gallery gallery--/);
     assertNavigation(html, "about");
 
     const main = html.match(/<main\b[^>]*>(.*?)<\/main>/s)[1];
     const plain = (markup) => markup.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'").replace(/\s+/g, " ").trim();
-    assert.ok(plain(main).includes("i grew up in indiana, and i'm a junior at stanford studying math, cs, and a bit of art practice. currently working on dots at openai full time. some previous quests include:"));
+    assert.equal(plain(main.match(/<div class="intro">.*?<p>(.*?)<\/p>/s)[1]), "i grew up in indiana, and i'm a junior at stanford studying math, cs, and a bit of art practice. currently working on dots at openai full time.");
+    assert.doesNotMatch(plain(main), /adrianne lenker/i);
     assert.deepEqual([...main.matchAll(/<h2>(.*?)<\/h2>/gs)].map(([, title]) => title), ["work", "play"]);
     const items = (section) => [...section.matchAll(/<li\b[^>]*>(.*?)<\/li>/gs)].map(([, item]) => plain(item));
     assert.deepEqual(items(main.match(/<section class="work">(.*?)<\/section>/s)[1]), [
@@ -84,15 +85,15 @@ test("the front door is the about page, also at /about", async () => {
       "interviewed sam altman in front of 1300 hackers",
       "design engineered at Poke",
       "branding for treehacks ’25",
-      "oil painting full time-ish in my basement closet",
+      "full time-ish art",
       "three national scholastic medals in art and writing",
       "tiktok micro influencing (16k+ followers, 4.5m+ views)",
     ]);
     const play = main.match(/<section class="play">(.*?)<\/section>/s)[1];
     assert.deepEqual(items(play), [
       "hiking + backpacking + touching grass",
-      "playing guitar, jamming with friends",
       "updating my travel sketchbook",
+      "playing guitar, jamming with friends",
       "crocheting pokémon and hats for my cat",
       "building keyboards",
       "indiana trap shooting state title",
@@ -102,7 +103,7 @@ test("the front door is the about page, also at /about", async () => {
     assert.deepEqual([...main.matchAll(/<a\b([^>]*)>(.*?)<\/a>/gs)].map(([, tag, text]) => [plain(text), attribute(tag, "href")]), [
       ["interviewed sam altman", "https://www.youtube.com/watch?v=FjlymGBt-vY"],
       ["Poke", "https://poke.com/"],
-      ["oil painting", "/gallery"],
+      ["art", "/gallery"],
       ["tiktok", "https://www.tiktok.com/@yurtyobain"],
       ["travel sketchbook", "/sketchbooks"],
       ["twitter", "https://x.com/hannahgao"],
@@ -113,18 +114,27 @@ test("the front door is the about page, also at /about", async () => {
   }
 });
 
-test("About renders eight labeled stickers and keeps hover previews text-only", async () => {
+test("About keeps the eight captioned stickers in one row after the contact links", async () => {
   const html = await page("/about");
-  const buttons = [...html.matchAll(/<button\b([^>]*class="sticker [^"]+"[^>]*)>(.*?)<\/button>/gs)];
-  assert.equal(buttons.length, 8);
+  const row = html.match(/<div class="studio-row"[^>]*>(.*?)<\/div>/s);
+  assert.ok(row && row.index > html.indexOf('href="mailto:'));
+  const buttons = [...row[1].matchAll(/<button\b([^>]*class="sticker [^"]+"[^>]*)>(.*?)<\/button>/gs)];
   const stickers = buttons.map(([, tag, contents]) => {
-    assert.ok(attribute(tag, "aria-label"));
     const src = attribute(contents, "src");
     assert.match(src, /^\/about\/[\w-]+\.webp$/);
     assert.ok(publicFile(src), src);
-    return src;
+    return [src, attribute(tag, "aria-label")];
   });
-  assert.equal(new Set(stickers).size, 8);
+  assert.deepEqual(stickers, [
+    ["/about/paint-palette.webp", "old palette"],
+    ["/about/brush-mug.webp", "brush mug"],
+    ["/about/painted-cat-mug.webp", "adrianne lenker cat mug"],
+    ["/about/white-electric.webp", "my steve vai ibanez"],
+    ["/about/taylor-acoustic.webp", "my lovely taylor"],
+    ["/about/crochet-mudkip.webp", "crochet mudkip"],
+    ["/about/pumpkin-hat-cat.webp", "boots in a pumpkin hat"],
+    ["/about/evangelion-keyboard.webp", "evangelion keeb"],
+  ]);
   assert.doesNotMatch(html, /data-photos=|\/about\/previews\//);
   assert.match(html, /<li>hiking \+ backpacking \+ touching grass<\/li>/);
   assert.match(html, /<li>playing guitar, jamming with friends<\/li>/);

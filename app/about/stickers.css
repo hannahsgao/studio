@@ -1,21 +1,14 @@
-/* Reserve space by the corresponding lines of text. On wider screens two
-   pairs have room to sit in the left margin instead. */
-.cutouts {
+/* The row scales with the studio banner. The small offsets keep the related
+   objects together without giving them all the same baseline. */
+.studio-row {
   position: relative;
-  float: right;
-  z-index: 1;
-  margin: 0 0 0 12px;
+  aspect-ratio: 100 / 22;
+  width: 100%;
   isolation: isolate;
 }
 
-.cutouts:has(.sticker:is(:hover, :focus-visible, :active)) { z-index: 2; }
-
 .sticker {
-  --near: var(--inset, 0px);
-  --far: calc(100% - var(--width) - var(--near));
   position: absolute;
-  left: var(--near);
-  width: var(--width);
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -29,7 +22,6 @@
   touch-action: manipulation;
 }
 
-.sticker + .sticker { left: var(--far); }
 .sticker:active { cursor: grabbing; }
 .sticker:is(:hover, :active, :focus-visible, [aria-expanded="true"]) { z-index: 2; }
 .sticker:focus-visible { outline: 1px dotted currentColor; outline-offset: 4px; }
@@ -41,72 +33,54 @@
   height: 100%;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px #2918091c);
+  filter: drop-shadow(0 1px 1px #29180922) drop-shadow(0 2px 2px #29180912);
   rotate: var(--angle);
 }
 
-.cutouts.typing { width: 99px; height: 50px; margin-right: 2%; }
-.sticker.eva { --width: 99px; --angle: -9deg; top: -7px; height: 47px; }
-.cutouts.oils { width: 101px; height: 95px; margin-right: 4px; }
-.sticker.palette { --width: 72px; --angle: -10deg; top: 37px; height: 48px; }
-.sticker.brushes { --width: 51px; --angle: 11deg; top: 3px; height: 68px; }
-.cutouts.strings { width: 110px; height: 119px; margin: 4px 5% 0 12px; }
-.sticker.guitar { --width: 44px; --angle: -17deg; --inset: 9px; top: 0; height: 106px; }
-.sticker.acoustic { --width: 47px; --angle: 13deg; --inset: 6px; top: 11px; height: 105px; }
-.cutouts.yarn { width: 107px; height: 85px; clear: right; margin-top: 8px; }
-.sticker.hat { --width: 59px; --angle: -9deg; top: 0; height: 67px; }
-.sticker.mudkip { --width: 47px; --angle: 9deg; top: 18px; height: 62px; }
-.cutouts.ceramic { width: 66px; height: 59px; margin-right: 12%; }
-.sticker.mug { --width: 56px; --angle: 9deg; top: 1px; height: 54px; }
+.sticker.palette  { left: .4%;   top: 36%; width: 15%;   height: 42%; --angle: -12deg; }
+.sticker.brushes  { left: 14%;   top: 10%; width: 11.5%; height: 67%; --angle: 7deg; }
+.sticker.mug      { left: 24%;   top: 43%; width: 8.5%;  height: 36%; --angle: -7deg; }
+.sticker.guitar   { left: 38%;   top: 1%;  width: 6.7%;  height: 88%; --angle: -10deg; }
+.sticker.acoustic { left: 45%;   top: 2%;  width: 9.1%;  height: 95%; --angle: 11deg; }
+.sticker.mudkip   { left: 59.5%; top: 33%; width: 8.9%;  height: 52%; --angle: 9deg; }
+.sticker.hat      { left: 69.6%; top: 25%; width: 10.8%; height: 58%; --angle: -9deg; }
+.sticker.eva      { left: 83.8%; top: 45%; width: 16%;   height: 28%; --angle: -9deg; }
 
-@media (min-width: 1060px) {
-  .cutouts.oils, .cutouts.yarn { position: absolute; float: none; margin: 0; }
-  .cutouts.oils { top: -10px; right: calc(100% + 21px); }
-  .cutouts.yarn { bottom: -4px; right: calc(100% + 28px); }
+.reset-stickers {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-size-ui);
+  color: var(--subtle);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
-@media (min-width: 1180px) {
-  .cutouts.strings { margin-right: 1%; }
+@media (max-width: 639px) {
+  .studio-row { aspect-ratio: 100 / 46; }
+  .sticker.palette  { left: 1%;  top: 19%; width: 20%; height: 28%; }
+  .sticker.brushes  { left: 21%; top: 3%;  width: 16%; height: 43%; }
+  .sticker.mug      { left: 38%; top: 20%; width: 15%; height: 31%; }
+  .sticker.guitar   { left: 61%; top: 0;   width: 16%; height: 56%; }
+  .sticker.acoustic { left: 78%; top: 3%;  width: 16%; height: 60%; }
+  .sticker.mudkip   { left: 9%;  top: 61%; width: 16%; height: 34%; }
+  .sticker.hat      { left: 27%; top: 55%; width: 18%; height: 41%; }
+  .sticker.eva      { left: 49%; top: 70%; width: 29%; height: 25%; }
 }
 
-@media (min-width: 601px) and (max-width: 1179px) {
-  .cutouts.ceramic { margin-right: 3%; }
-}
-
-@media (max-width: 1059px) {
-  .cutouts.typing { margin-right: 1%; }
-  .cutouts.strings { margin-right: 0; }
-}
-
-@media (max-width: 600px) {
-  .cutouts.typing { width: 81px; height: 48px; }
-  .sticker.eva { --width: 81px; top: -5px; }
-  .cutouts.oils { width: 79px; height: 76px; margin: 0 4px 0 10px; }
-  .sticker.palette { --width: 56px; top: 24px; }
-  .sticker.brushes { --width: 44px; height: 54px; }
-  .cutouts.strings { width: 90px; height: 99px; margin: 4px 4px 2px 9px; }
-  .sticker.guitar { --inset: 0px; height: 87px; }
-  .sticker.acoustic { --width: 44px; --inset: 0px; height: 88px; }
-  .cutouts.yarn { width: 95px; height: 77px; margin: 10px 2px 0 10px; }
-  .sticker.hat { --width: 50px; height: 57px; }
-  .sticker.mudkip { --width: 44px; height: 51px; }
-  .cutouts.ceramic { width: 48px; height: 48px; margin: 0 3px 0 8px; }
-  .sticker.mug { --width: 47px; height: 45px; }
-}
-
-/* Keep both stickers tappable while cycling their positions. */
 @media (width < 900px), (height < 480px), (hover: none) {
   .sticker { cursor: pointer; }
-  .cutouts[data-flipped="true"] .sticker:first-child { left: var(--far); }
-  .cutouts[data-flipped="true"] .sticker:last-child { left: var(--near); }
-  .cutouts[data-flipped="true"] img { rotate: calc(-1 * var(--angle)); }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .sticker { transition: left 160ms ease-out; }
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .sticker img { transition: transform 130ms ease-out, rotate 160ms ease-out; }
-  .sticker:is(:focus-visible, [aria-expanded="true"]) img { transform: translateY(-2px) scale(1.06); }
+  .sticker:is(:focus-visible, [aria-expanded="true"]) img {
+    transform: translateY(-2px) scale(1.06);
+    rotate: calc(var(--angle) * .62);
+  }
 }

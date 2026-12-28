@@ -2,32 +2,23 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-const art = {
-  eva: ["evangelion-keyboard", "my evangelion keyboard"],
-  palette: ["paint-palette", "my oil painting palette"],
-  brushes: ["brush-mug", "my other mug is full of paintbrushes"],
-  guitar: ["white-electric", "my ibanez. my art was on polyphia’s discord banner iykyk"],
-  acoustic: ["taylor-acoustic", "my taylor acoustic"],
-  hat: ["pumpkin-hat-cat", "boots in a pumpkin hat i crocheted"],
-  mudkip: ["crochet-mudkip", "a mudkip i crocheted in high school"],
-  mug: ["painted-cat-mug", "a little cat mug i painted"],
-};
-
-type StickerId = keyof typeof art;
-const groups = {
-  typing: ["eva"],
-  oils: ["palette", "brushes"],
-  strings: ["guitar", "acoustic"],
-  yarn: ["hat", "mudkip"],
-  ceramic: ["mug"],
-} satisfies Record<string, StickerId[]>;
+const art = [
+  ["palette", "paint-palette", "old palette"],
+  ["brushes", "brush-mug", "brush mug"],
+  ["mug", "painted-cat-mug", "adrianne lenker cat mug"],
+  ["guitar", "white-electric", "my steve vai ibanez"],
+  ["acoustic", "taylor-acoustic", "my lovely taylor"],
+  ["mudkip", "crochet-mudkip", "crochet mudkip"],
+  ["hat", "pumpkin-hat-cat", "boots in a pumpkin hat"],
+  ["eva", "evangelion-keyboard", "evangelion keeb"],
+] as const;
 
 const tapLayout = "(width < 900px), (height < 480px), (hover: none)";
 
 // Center in viewport coordinates. Leave the flow space for each sticker intact
 // so dragging it never moves the surrounding text.
 function move(button: HTMLButtonElement, x: number, y: number) {
-  const frame = button.closest(".about-copy")!.getBoundingClientRect();
+  const frame = button.closest(".about-content")!.getBoundingClientRect();
   const origin = button.parentElement!.getBoundingClientRect();
   const w = button.offsetWidth / 2;
   const h = button.offsetHeight / 2;
@@ -39,13 +30,19 @@ function move(button: HTMLButtonElement, x: number, y: number) {
   button.style.translate = `${dx}px ${dy}px`;
 }
 
-function Sticker({ id, cycle }: { id: StickerId; cycle?: () => void }) {
-  const [file, label] = art[id];
-  const ref = useRef<HTMLButtonElement>(null);
+export function Stickers() {
+  const row = useRef<HTMLDivElement>(null);
+  const [moved, setMoved] = useState(false);
   const drag = useRef<{ x: number; y: number } | null>(null);
 
+  function reset() {
+    row.current?.querySelectorAll<HTMLButtonElement>(".sticker").forEach(button => {
+      button.style.removeProperty("translate");
+    });
+    setMoved(false);
+  }
+
   useEffect(() => {
-    const reset = () => ref.current?.style.removeProperty("translate");
     window.addEventListener("resize", reset);
     return () => window.removeEventListener("resize", reset);
   }, []);
@@ -66,42 +63,40 @@ function Sticker({ id, cycle }: { id: StickerId; cycle?: () => void }) {
     event.preventDefault();
     const box = event.currentTarget.getBoundingClientRect();
     move(event.currentTarget, box.left + box.width / 2 + dx, box.top + box.height / 2 + dy);
+    setMoved(true);
+  }
+
+  function slide(event: PointerEvent<HTMLButtonElement>) {
+    if (!drag.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    move(event.currentTarget, event.clientX - drag.current.x, event.clientY - drag.current.y);
+    setMoved(true);
   }
 
   return (
-    <button
-      type="button"
-      ref={ref}
-      className={`sticker ${id}`}
-      aria-label={label}
-      aria-controls="note"
-      aria-expanded={false}
-      aria-description="Drag or use the arrow keys to move. Double-click or press Enter to reset."
-      onPointerDown={grab}
-      onPointerMove={(event) => {
-        if (drag.current && event.currentTarget.hasPointerCapture(event.pointerId)) {
-          move(event.currentTarget, event.clientX - drag.current.x, event.clientY - drag.current.y);
-        }
-      }}
-      onLostPointerCapture={() => { drag.current = null; }}
-      onKeyDown={nudge}
-      onClick={(event) => {
-        if (event.detail === 0 || event.detail === 2) event.currentTarget.style.removeProperty("translate");
-        if (matchMedia(tapLayout).matches) cycle?.();
-      }}
-    >
-      <img data-sticker={id} src={`/about/${file}.webp`} alt="" draggable={false} loading="lazy" />
-    </button>
-  );
-}
-
-export function Stickers({ group }: { group: keyof typeof groups }) {
-  const [flipped, setFlipped] = useState(false);
-  const ids = groups[group];
-  const cycle = ids.length > 1 ? () => setFlipped((old) => !old) : undefined;
-  return (
-    <div className={`cutouts ${group}`} data-flipped={flipped}>
-      {ids.map((id) => <Sticker key={id} id={id} cycle={cycle} />)}
+    <div className="studio-row" role="group" aria-label="Studio stickers" ref={row}>
+      {art.map(([id, file, label]) => (
+        <button
+          key={id}
+          type="button"
+          className={`sticker ${id}`}
+          aria-label={label}
+          aria-controls="note"
+          aria-expanded={false}
+          aria-description="Drag or use the arrow keys to move. Double-click or press Enter to reset."
+          onPointerDown={grab}
+          onPointerMove={slide}
+          onLostPointerCapture={() => { drag.current = null; }}
+          onKeyDown={nudge}
+          onClick={(event) => {
+            if (event.detail !== 0 && event.detail !== 2) return;
+            event.currentTarget.style.removeProperty("translate");
+            setMoved(Array.from(row.current!.querySelectorAll<HTMLButtonElement>(".sticker")).some(b => b.style.translate));
+          }}
+        >
+          <img data-sticker={id} src={`/about/${file}.webp`} alt="" draggable={false} loading="lazy" />
+        </button>
+      ))}
+      {moved && <button type="button" className="reset-stickers" onClick={reset}>reset stickers</button>}
     </div>
   );
 }

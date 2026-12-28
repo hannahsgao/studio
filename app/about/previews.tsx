@@ -30,8 +30,7 @@ export function AboutPreviews() {
     if (!anchor) return;
     const panel = sticker ? note.current : preview.current;
     if (!panel) return;
-    const pair = sticker && matchMedia("(hover: none)").matches && anchor.closest<HTMLElement>(".cutouts");
-    place(panel, pair || anchor);
+    place(panel, anchor);
     if (sticker) anchor.setAttribute("aria-expanded", "true");
     else anchor.setAttribute("aria-describedby", panel.id);
     return () => {

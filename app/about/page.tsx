@@ -35,12 +35,11 @@ export default function AboutPage() {
               <p>
                 i grew up in indiana, and i'm a junior at stanford studying math, cs,
                 and a bit of art practice. currently working on dots at openai full
-                time. some previous quests include:
+                time.
               </p>
             </div>
 
             <section className="work">
-              <Stickers group="typing" />
               <h2>work</h2>
               <ul className="about-list" role="list">
                 <li>memory and personalization at openai</li>
@@ -48,25 +47,18 @@ export default function AboutPage() {
                 <li><a href={links.interview}>interviewed sam altman</a> in front of 1300 hackers</li>
                 <li>design engineered at <a href={links.poke}>Poke</a></li>
                 <li>branding for treehacks ’25</li>
-                <li>
-                  <Stickers group="oils" />
-                  <a href={links.paintings}>oil painting</a> full time-ish in my basement closet
-                </li>
+                <li>full time-ish <a href={links.paintings}>art</a></li>
                 <li>three national scholastic medals in art and writing</li>
                 <li><a href={links.tiktok}>tiktok</a> <em>micro</em> influencing (16k+ followers, 4.5m+ views)</li>
               </ul>
             </section>
 
             <section className="play">
-              <Stickers group="strings" />
               <h2>play</h2>
               <ul className="about-list" role="list">
                 <li>hiking + backpacking + touching grass</li>
-                <li>playing guitar, jamming with friends</li>
                 <li>updating my <a href={links.sketchbook}>travel sketchbook</a></li>
-              </ul>
-              <Stickers group="yarn" />
-              <ul className="about-list hobbies" role="list">
+                <li>playing guitar, jamming with friends</li>
                 <li>crocheting pokémon and hats for my cat</li>
                 <li>building keyboards</li>
                 <li>indiana trap shooting state title</li>
@@ -74,13 +66,13 @@ export default function AboutPage() {
             </section>
 
             <div className="end">
-              <Stickers group="ceramic" />
               <p>
                 you can find me on <a href={links.twitter}>twitter</a>,{" "}
                 <a href={links.instagram}>instagram</a>, and <a href={links.substack}>substack</a>,
               </p>
               <p>or email me at <a href={links.email}>hannahgaoart@gmail.com</a>.</p>
             </div>
+            <Stickers />
           </section>
         </div>
       </main>
