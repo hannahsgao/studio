@@ -1,9 +1,11 @@
 import { ABOUT_PHOTO } from "../artworks";
 import { SiteHeader } from "../site-header";
 import { links } from "./links";
+import { PhotoPreviews, PhotoRow } from "./photo-previews";
 import { AboutPreviews } from "./previews";
 import { Stickers } from "./stickers";
 import "./about.css";
+import "./photo-previews.css";
 import "./stickers.css";
 
 export const metadata = {
@@ -31,7 +33,7 @@ export default function AboutPage() {
             />
             <figcaption>{ABOUT_PHOTO.title}, {ABOUT_PHOTO.year}</figcaption>
           </figure>
-          <section className="about-copy" aria-label="About Hannah Gao">
+          <PhotoPreviews>
             <div className="intro">
               <h1>hi! i'm hannah</h1>
               <p>
@@ -45,11 +47,11 @@ export default function AboutPage() {
               <h2>work</h2>
               <ul className="about-list" role="list">
                 <li>memory and personalization at openai</li>
-                <li>co-directed sponsorships for treehacks ’26</li>
+                <PhotoRow album="sponsorship" prefix="co-directed sponsorships for ">treehacks ’26</PhotoRow>
                 <li><a href={links.interview}>interviewed sam altman</a> in front of 1300 hackers</li>
-                <li>design engineered at <a href={links.poke}>Poke</a></li>
-                <li>branding for treehacks ’25</li>
-                <li>full time-ish <a href={links.paintings}>art</a></li>
+                <PhotoRow album="poke" link={links.poke} label="Poke">design engineered at</PhotoRow>
+                <PhotoRow album="branding" prefix="branding for ">treehacks ’25</PhotoRow>
+                <PhotoRow album="art" link={links.paintings} label="art">full time-ish</PhotoRow>
                 <li>three national scholastic medals in art and writing</li>
                 <li><a href={links.tiktok}>tiktok</a> <em>micro</em> influencing (16k+ followers, 4.5m+ views)</li>
               </ul>
@@ -58,12 +60,12 @@ export default function AboutPage() {
             <section className="play">
               <h2>play</h2>
               <ul className="about-list" role="list">
-                <li>hiking + backpacking + touching grass</li>
-                <li>updating my <a href={links.sketchbook}>travel sketchbook</a></li>
-                <li>playing guitar, jamming with friends</li>
+                <PhotoRow album="hiking" suffix=" + touching grass">hiking + backpacking</PhotoRow>
+                <PhotoRow album="sketchbook" link={links.sketchbook} label="travel sketchbook">updating my</PhotoRow>
+                <PhotoRow album="guitar">guitar! music!</PhotoRow>
                 <li>crocheting pokémon and hats for my cat</li>
                 <li>building keyboards</li>
-                <li>indiana trap shooting state title</li>
+                <li>competing in trap shooting</li>
               </ul>
             </section>
 
@@ -75,7 +77,7 @@ export default function AboutPage() {
               <p>or email me at <a href={links.email}>hannahgaoart@gmail.com</a>.</p>
             </div>
             <Stickers />
-          </section>
+          </PhotoPreviews>
         </div>
       </main>
       <AboutPreviews />

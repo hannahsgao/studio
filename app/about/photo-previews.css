@@ -1,0 +1,163 @@
+.about-copy .photo-row {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.photo-row button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.photo-row button:focus-visible { outline-offset: 3px; }
+.photo-row .photo-trigger {
+  color: var(--accent);
+  text-decoration: underline dotted var(--subtle) 1px;
+  text-underline-offset: .22em;
+}
+
+/* The entire bullet can pin the photos. Keep the actual link above this hit area. */
+.photo-trigger::after { content: ""; position: absolute; inset: 0; }
+@media (min-width: 720px) {
+  .photo-trigger::after { left: -1.15em; }
+}
+.photo-row > a { position: relative; z-index: 1; }
+.photo-row[data-open] .photo-trigger { text-decoration: underline solid currentColor 1px; }
+.photo-row .photo-trigger:has(+ a) { text-decoration: none; color: inherit; }
+.photo-row[data-open] > a { text-decoration-thickness: 1.5px; }
+
+/* Only pinned photos take pointer input. Moving up the list passes through
+   a transient fan straight to the next line. */
+.photo-fan {
+  --shade: light-dark(#1b110c26, #08070570);
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  width: 0;
+  height: 0;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.photo-fan[data-below] { top: calc(100% + 6px); bottom: auto; }
+.photo-row[data-open] .photo-fan {
+  visibility: visible;
+  left: var(--center);
+  width: var(--width);
+  height: var(--height);
+  z-index: 7;
+}
+.photo-row[data-pinned] .photo-fan { pointer-events: auto; }
+.photo-fan::before {
+  content: "";
+  position: absolute;
+  inset: 8px -4px 0;
+  background: var(--paper);
+  filter: blur(10px);
+  opacity: 0;
+}
+.photo-row[data-open] .photo-fan::before { opacity: .92; }
+.photo-print {
+  position: absolute;
+  z-index: var(--layer);
+  transform-origin: 50% 75%;
+}
+.photo-print button {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  padding: clamp(3px, .48vw, 5px);
+  background: light-dark(#fffefa, #eee9dd);
+  border-radius: 2px;
+  transform: rotate(var(--angle));
+  box-shadow: 0 .5px 1.5px var(--shade), 0 2px 5px var(--shade), 1px 9px 17px var(--shade);
+  cursor: zoom-in;
+}
+.photo-print img {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 50% var(--crop);
+  pointer-events: none;
+}
+.photo-row[data-pinned] .photo-print:is(:hover, :focus-within) { z-index: 8; }
+.photo-row[data-pinned] .photo-fan:not([data-large]) .photo-print:is(:hover, :focus-within) button {
+  transform: translateY(-4px) scale(1.045) rotate(calc(var(--angle) * .3));
+}
+.photo-fan[data-large] .photo-print button { transform: none; cursor: zoom-out; }
+.photo-fan[data-large] img, [data-album="art"] .photo-print img { object-fit: contain; }
+
+[data-album="sketchbook"] .photo-fan:not([data-large], [data-below]) { bottom: calc(100% + 1lh + 2px); }
+[data-album="sketchbook"] .photo-print button {
+  overflow: hidden;
+  padding: 0;
+  background: #e4e2d9;
+  border-radius: 3px 5px 5px 3px;
+  box-shadow: 0 1px #c8c6ba, 0 2px #6a675e, 0 4px 6px var(--shade), 0 7px 13px var(--shade);
+}
+
+.photo-tools {
+  display: flex;
+  position: absolute;
+  z-index: 9;
+  top: -12px;
+  right: -9px;
+  gap: 5px;
+}
+.photo-fan[data-large] .photo-tools { top: -27px; right: -5px; }
+.photo-fan[data-below] .photo-tools { top: auto; bottom: -12px; }
+.photo-tools button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--paper);
+  border-radius: 50%;
+  box-shadow: 0 1px 5px var(--shade);
+}
+.photo-tools svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (pointer: coarse) {
+  .photo-tools { gap: 16px; }
+  .photo-tools button { position: relative; }
+  .photo-tools button::after { content: ""; position: absolute; inset: -8px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Release the layout box after the pictures fold back. A closed fan must
+     never hold the page at the previous screen width after rotation. */
+  .photo-fan { transition: visibility 0s 115ms, width 0s 115ms, height 0s 115ms, left 0s 115ms; }
+  .photo-row[data-open] .photo-fan { transition-delay: 0s; }
+  .photo-fan::before { transition: opacity 90ms ease-out; }
+  .photo-print {
+    opacity: 0;
+    transform: translate(var(--fold), 10px) scale(.83);
+    transition: opacity 75ms ease-out, transform 115ms ease-in;
+  }
+  .photo-row[data-open] .photo-print {
+    opacity: 1;
+    transform: none;
+    transition: opacity 80ms ease-out var(--delay), transform 185ms cubic-bezier(.18,.84,.25,1) var(--delay);
+  }
+  .photo-print button { transition: transform 160ms cubic-bezier(.2,.77,.3,1); }
+}

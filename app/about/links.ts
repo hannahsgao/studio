@@ -12,7 +12,6 @@ export const links = {
 
 export const previews = new Map<string, [string, string]>([
   [links.interview, ["sam altman at treehacks", "youtube.com · 2026"]],
-  [links.poke, ["Poke", "poke.com"]],
   [links.paintings, ["oil paintings", "hannahgao.studio/gallery"]],
   [links.tiktok, ["@yurtyobain", "tiktok · 16k+ followers"]],
   [links.sketchbook, ["travel sketchbook", "hannahgao.studio/sketchbooks"]],

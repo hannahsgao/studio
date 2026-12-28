@@ -96,12 +96,12 @@ test("the front door is the about page, also at /about", async () => {
     assert.deepEqual(items(play), [
       "hiking + backpacking + touching grass",
       "updating my travel sketchbook",
-      "playing guitar, jamming with friends",
+      "guitar! music!",
       "crocheting pokémon and hats for my cat",
       "building keyboards",
-      "indiana trap shooting state title",
+      "competing in trap shooting",
     ]);
-    assert.match(play, /<li>indiana trap shooting state title<\/li>/);
+    assert.match(play, /<li>competing in trap shooting<\/li>/);
     assert.doesNotMatch(play, /<details|<summary|sub-junior/);
     assert.deepEqual([...main.matchAll(/<a\b([^>]*)>(.*?)<\/a>/gs)].map(([, tag, text]) => [plain(text), attribute(tag, "href")]), [
       ["interviewed sam altman", "https://www.youtube.com/watch?v=FjlymGBt-vY"],
@@ -114,6 +114,44 @@ test("the front door is the about page, also at /about", async () => {
       ["substack", "https://substack.com/@hannahgao"],
       ["hannahgaoart@gmail.com", "mailto:hannahgaoart@gmail.com"],
     ]);
+    assert.equal(html.match(/id="link-preview"/g)?.length, 1);
+  }
+});
+
+test("About bullets start with the selected stills and defer motion until interaction", async () => {
+  const albums = {
+    sponsorship: ["S19", "S05", "S06"],
+    poke: ["P01"],
+    branding: ["B36", "B01", "B11"],
+    art: ["genesis-640", "blame-640", "anubis-dream-640"],
+    hiking: ["H06", "H04", "H30"],
+    sketchbook: ["tre-cime", "yosemite", "boston"],
+    guitar: ["G01", "G03", "G05", "G14"],
+  };
+  for (const path of ["/", "/about"]) {
+    const html = await page(path);
+    const rows = [...html.matchAll(/<li\b[^>]*data-album="([^"]+)"[^>]*>(.*?)<\/li>/gs)];
+    assert.deepEqual(rows.map(([, name]) => name), Object.keys(albums));
+    for (const [, name, row] of rows) {
+      const trigger = row.match(/<button\b[^>]*class="photo-trigger"[^>]*>/)[0];
+      assert.equal(attribute(trigger, "aria-expanded"), "false");
+      assert.equal(attribute(trigger, "aria-controls"), `photos-${name}`);
+      const panel = row.match(/<div\b[^>]*id="photos-[^"]+"[^>]*>/)[0];
+      assert.equal(attribute(panel, "id"), attribute(trigger, "aria-controls"));
+      assert.match(panel, /\binert\b/);
+      const images = [...row.matchAll(/<img\b[^>]*>/g)].map(([tag]) => {
+        assert.equal(attribute(tag, "loading"), "lazy");
+        const src = attribute(tag, "src");
+        assert.ok(publicFile(src), src);
+        return src;
+      });
+      const directory = name === "art" ? "/artwork/grid" : "/about/previews";
+      assert.deepEqual(images, albums[name].map(id => `${directory}/${id}.webp`));
+    }
+    assert.doesNotMatch(html, /<img\b[^>]*-motion\.webp/);
+  }
+  for (const id of [...albums.poke, ...albums.guitar]) {
+    assert.ok(publicFile(`/about/previews/${id}-motion.webp`), id);
   }
 });
 
@@ -138,11 +176,6 @@ test("About keeps the eight captioned stickers in one row after the contact link
     ["/about/pumpkin-hat-cat.webp", "boots in a pumpkin hat"],
     ["/about/evangelion-keyboard.webp", "evangelion keeb"],
   ]);
-  assert.doesNotMatch(html, /data-photos=|\/about\/previews\//);
-  assert.match(html, /<li>hiking \+ backpacking \+ touching grass<\/li>/);
-  assert.match(html, /<li>playing guitar, jamming with friends<\/li>/);
-  assert.match(html, /id="link-preview"/);
-  assert.equal([...html.matchAll(/<img\b/g)].length, 10, "only the signature, studio photo and stickers");
 });
 
 test("the gallery server-renders every grid work in order, with previews and captions", async () => {

@@ -43,7 +43,7 @@ export function AboutPreviews() {
     const controller = new AbortController();
     const { signal } = controller;
     const close = () => setAnchor(null);
-    const targets = document.querySelectorAll<HTMLElement>(".about-copy a, .about-copy .sticker, .site-navigation a:not([aria-current])");
+    const targets = document.querySelectorAll<HTMLElement>(".about-copy a:not(.photo-row a), .about-copy .sticker, .site-navigation a:not([aria-current])");
     for (const target of targets) {
       const isSticker = target.matches(".sticker");
       if (!isSticker && !previews.has(target.getAttribute("href") || "")) continue;
