@@ -84,6 +84,20 @@ export const SECTIONS: Section[] = [
 export const GRID_ONLY: Artwork[] = [
   work("bastion", "Bastion", "2024", "Oil on Canvas", [36, 48], [1572, 2000], "editorial/bastion-480",
     { gridSection: "loose-strings" }),
+  work("red-poppies", "Red Poppies", "2024", null, null, [1500, 2000], "grid/red-poppies-640",
+    { gridSection: "loose-strings", scale: "/artwork/grid/red-poppies-640.webp" }),
+  work("from-within", "From Within", "2022", null, null, [1404, 2000], "grid/from-within-640",
+    { gridSection: "girl", scale: "/artwork/grid/from-within-640.webp" }),
+  work("am-i-i-am", "Am I - I Am", "2022", null, null, [1701, 2000], "grid/am-i-i-am-640",
+    { gridSection: "liminal", scale: "/artwork/grid/am-i-i-am-640.webp" }),
+  work("decay", "Decay", "2022", null, null, [1487, 2000], "grid/decay-640",
+    { gridSection: "liminal", scale: "/artwork/grid/decay-640.webp" }),
+  work("paint-palette", "Paint Palette", "2021", null, null, [1453, 2000], "grid/paint-palette-640",
+    { gridSection: "cats-sketches", scale: "/artwork/grid/paint-palette-640.webp" }),
+  work("headspace", "Headspace", "2023", null, null, [2000, 1452], "grid/headspace-640",
+    { gridSection: "cats-sketches", scale: "/artwork/grid/headspace-640.webp" }),
+  work("landscape", "Landscape at Sunset", "2023", null, null, [2000, 1978], "grid/landscape-640",
+    { gridSection: "cats-sketches", scale: "/artwork/grid/landscape-640.webp" }),
 ];
 
 export const ABOUT_PHOTO = {

@@ -215,7 +215,7 @@ test("the gallery server-renders every grid work in order, with previews and cap
   assert.match(html, /<h2>Bastion<\/h2>/, "the grid includes grid-only works");
 });
 
-test("walls keep their order and works; Bastion stays grid-only", () => {
+test("walls keep their order and works; added art stays grid-only", () => {
   assert.deepEqual(SECTIONS.map((section) => [section.title, section.works.map((work) => work.title)]), [
     ["2026", ["Stanford studio", "DONTLOOK (sketch)", "DONTLOOK (weird fish)"]],
     ["loose strings", ["Heritage", "Genesis", "Unravel", "In Bloom", "Rising"]],
@@ -224,9 +224,10 @@ test("walls keep their order and works; Bastion stays grid-only", () => {
     ["cats, sketches", ["Roar", "Cozy", "Boots", "Pick", "Gotcha", "Cows", "Still Life: Egg", "Still Life"]],
   ]);
   assert.deepEqual(SECTIONS.filter((section) => section.salon).map((section) => section.title), ["cats, sketches"]);
-  assert.deepEqual(GRID_ONLY.map((work) => work.title), ["Bastion"]);
+  assert.deepEqual(GRID_ONLY.map((work) => work.title), ["Bastion", "Red Poppies", "From Within", "Am I - I Am", "Decay", "Paint Palette", "Headspace", "Landscape at Sunset"]);
+  assert.equal(GRID_WORKS.filter(work => work.title === "Gotcha").length, 1);
   assert.deepEqual(GRID_SECTIONS.find((section) => section.id === "loose-strings").works.map((work) => work.title),
-    ["Heritage", "Genesis", "Unravel", "In Bloom", "Rising", "Bastion"], "Bastion joins loose strings in the grid");
+    ["Heritage", "Genesis", "Unravel", "In Bloom", "Rising", "Bastion", "Red Poppies"], "grid-only works join loose strings in the grid");
   assert.equal(GRID_WORKS.length, WALL_WORKS.length + GRID_ONLY.length);
   const sources = [...WALL_WORKS, ...GRID_ONLY].map((work) => work.src);
   assert.equal(new Set(sources).size, sources.length);
