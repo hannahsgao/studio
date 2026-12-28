@@ -82,10 +82,15 @@ test("the front door is the about page, also at /about", async () => {
     assert.doesNotMatch(plain(main), /adrianne lenker/i);
     assert.deepEqual([...main.matchAll(/<h2>(.*?)<\/h2>/gs)].map(([, title]) => title), ["work", "play"]);
     const items = (section) => [...section.matchAll(/<li\b[^>]*>(.*?)<\/li>/gs)].map(([, item]) => plain(item));
-    assert.deepEqual(items(main.match(/<section class="work">(.*?)<\/section>/s)[1]), [
+    const work = main.match(/<section class="work">(.*?)<\/section>/s)[1];
+    const periods = [...work.matchAll(/<h3>(.*?)<\/h3>\s*<ul\b[^>]*>(.*?)<\/ul>/gs)];
+    assert.deepEqual(periods.map(([, label, list]) => [plain(label), items(list).length]), [
+      ["2026", 3], ["2025", 2], ["earlier", 3],
+    ]);
+    assert.deepEqual(items(work), [
       "memory and personalization at openai",
       "co-directed sponsorships for treehacks ’26",
-      "interviewed sam altman in front of 1300 hackers",
+      "interviewed sam altman",
       "design engineered at Poke",
       "branding for treehacks ’25",
       "full time-ish art",
@@ -97,6 +102,7 @@ test("the front door is the about page, also at /about", async () => {
       "hiking + backpacking + touching grass",
       "updating my travel sketchbook",
       "guitar! music!",
+      "writing essays",
       "crocheting pokémon and hats for my cat",
       "building keyboards",
       "competing in trap shooting",
@@ -109,6 +115,7 @@ test("the front door is the about page, also at /about", async () => {
       ["art", "/gallery"],
       ["tiktok", "https://www.tiktok.com/@yurtyobain"],
       ["travel sketchbook", "/sketchbooks"],
+      ["writing essays", "/blog"],
       ["twitter", "https://x.com/hannahgao"],
       ["instagram", "https://www.instagram.com/hannahsgao/"],
       ["substack", "https://substack.com/@hannahgao"],

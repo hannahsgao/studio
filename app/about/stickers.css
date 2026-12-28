@@ -109,7 +109,7 @@
       width: clamp(44px, 14vw, 64px);
       height: 78px;
     }
-    .work .about-list li:last-child {
+    .work .about-list:last-child li:last-child {
       padding-right: var(--strings-space);
       min-height: calc(var(--guitar-height) - 41px);
     }
@@ -138,13 +138,13 @@
 
     @media (max-width: 359px) {
       .studio-row .palette { top: -21px; }
-      .work .about-list li:last-child { padding-right: 0; min-height: 0; }
+      .work .about-list:last-child li:last-child { padding-right: 0; min-height: 0; }
       .about-copy .play { margin-top: calc(var(--guitar-height) - 25px); }
       .studio-row .guitar { top: -11px; }
       .studio-row .acoustic { top: -5px; }
     }
     @media (min-width: 480px) {
-      .work .about-list li:last-child { min-height: 0; }
+      .work .about-list:last-child li:last-child { min-height: 0; }
       .about-copy .play { margin-top: 0; }
       .play .about-list li:nth-child(-n+2) { padding-right: var(--strings-space); }
       .studio-row .guitar { top: -36px; }

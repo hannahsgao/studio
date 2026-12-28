@@ -45,12 +45,19 @@ export default function AboutPage() {
 
             <section className="work">
               <h2>work</h2>
+              <h3><time dateTime="2026">2026</time></h3>
               <ul className="about-list" role="list">
                 <li>memory and personalization at openai</li>
                 <PhotoRow album="sponsorship" prefix="co-directed sponsorships for ">treehacks ’26</PhotoRow>
-                <li><a href={links.interview}>interviewed sam altman</a> in front of 1300 hackers</li>
+                <li><a href={links.interview}>interviewed sam altman</a></li>
+              </ul>
+              <h3><time dateTime="2025">2025</time></h3>
+              <ul className="about-list" role="list">
                 <PhotoRow album="poke" link={links.poke} label="Poke">design engineered at</PhotoRow>
                 <PhotoRow album="branding" prefix="branding for ">treehacks ’25</PhotoRow>
+              </ul>
+              <h3>earlier</h3>
+              <ul className="about-list" role="list">
                 <PhotoRow album="art" link={links.paintings} label="art">full time-ish</PhotoRow>
                 <li>three national scholastic medals in art and writing</li>
                 <li><a href={links.tiktok}>tiktok</a> <em>micro</em> influencing (16k+ followers, 4.5m+ views)</li>
@@ -63,6 +70,7 @@ export default function AboutPage() {
                 <PhotoRow album="hiking" suffix=" + touching grass">hiking + backpacking</PhotoRow>
                 <PhotoRow album="sketchbook" link={links.sketchbook} label="travel sketchbook">updating my</PhotoRow>
                 <PhotoRow album="guitar">guitar! music!</PhotoRow>
+                <li><a href="/blog">writing essays</a></li>
                 <li>crocheting pokémon and hats for my cat</li>
                 <li>building keyboards</li>
                 <li>competing in trap shooting</li>

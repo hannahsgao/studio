@@ -21,6 +21,25 @@
 .about-copy .about-list { margin-top: 5px; }
 .about-copy li { text-wrap: pretty; }
 
+.about-copy .work {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 7px 12px;
+  align-items: baseline;
+  align-content: start;
+}
+
+.work h2 { grid-column: 1 / -1; margin-bottom: -2px; }
+.work h3 {
+  margin: 0;
+  color: var(--subtle);
+  font: inherit;
+  font-size: var(--font-size-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.work .about-list { margin-top: 0; }
+
 .about-copy .end::before {
   content: "";
   display: block;
@@ -37,6 +56,13 @@
   .about-copy :is(.intro, .end, .studio-row) { grid-column: 1 / -1; }
   .about-copy .about-list li { padding-left: 0; }
   .about-copy .about-list li::before { left: -1.15em; }
+  .about-copy .work { column-gap: calc(1.15em + 12px); }
+}
+
+/* On wider screens the years fit in the margin beside the bullets. */
+@media (min-width: 900px) and (min-height: 480px) {
+  .about-copy .work { grid-template-columns: 0 minmax(0, 1fr); column-gap: 0; }
+  .work h3 { justify-self: end; margin-right: 32px; }
 }
 
 @media (max-width: 600px) {
