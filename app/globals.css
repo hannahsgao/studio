@@ -792,6 +792,11 @@ body {
 /* ---- Phones: one row of section links; one column, or a packed two-column grid */
 
 @media (width < 900px), (height < 480px) {
+  /* Keep the top row in the same place on short landscape screens, including the reader. */
+  @media (min-width: 560px) and (min-aspect-ratio: 3/2) and (max-height: 600px) {
+    :root { --header-block-padding: 10px; }
+  }
+
   .site-navigation {
     order: 3;
     flex: 1 0 100%;

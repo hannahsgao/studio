@@ -250,7 +250,6 @@ body:has(.book-frame-host--library iframe[data-zooming]) { overflow: hidden; }
 /* Wide phones can keep the links in one row and the back arrow beside the book. */
 @media (min-width: 560px) and (min-aspect-ratio: 3/2) and (max-height: 600px) {
   @media (width < 900px), (height < 480px) {
-    .library-page > .site-header { padding-block: 10px; }
     .library-page .site-navigation { order: 0; flex: 0 1 auto; }
     .volume-back { z-index: 1; margin-bottom: -44px; }
   }

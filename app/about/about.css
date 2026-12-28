@@ -29,13 +29,6 @@
   margin-bottom: 16px;
 }
 
-@media (min-width: 900px) and (min-height: 480px) {
-  /* Start the photo level with the signature. */
-  main.about-page {
-    padding-top: calc(var(--header-height) / 2);
-  }
-}
-
 @media (min-width: 720px) {
   .about-page .about-copy {
     grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
