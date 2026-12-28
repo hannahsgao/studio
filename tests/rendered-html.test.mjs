@@ -67,7 +67,10 @@ test("the front door is the about page, also at /about", async () => {
     const html = (await page(path)).replace(/<!--.*?-->/gs, "");
     assert.match(html, /<title>hannah gao ✶<\/title>/);
     assert.match(html, /aria-label="About Hannah Gao"/);
-    assert.match(html, /src="\/artwork\/studio-pic\.jpg"/);
+    const photo = html.match(/<figure class="about-hero">(<img\b[^>]+>)/)[1];
+    assert.equal(attribute(photo, "src"), ABOUT_PHOTO.src);
+    assert.equal(attribute(photo, "width"), "2000");
+    assert.equal(attribute(photo, "height"), "1500");
     assert.match(html, /<figcaption[^>]*>home studio \(basement closet\), 2024<\/figcaption>/);
     assert.doesNotMatch(html, /class="choose"|data-version=|href="[^"]*\/lists\b|artists i listen to/i);
     assert.doesNotMatch(html, /class="gallery gallery--/);

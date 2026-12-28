@@ -20,6 +20,8 @@ export default function AboutPage() {
           <figure className="about-hero">
             <img
               src={ABOUT_PHOTO.src}
+              width={2000}
+              height={1500}
               srcSet="/artwork/studio-pic-1000.webp 1000w, /artwork/studio-pic-2000.webp 2000w"
               sizes="(max-width: 1064px) 100vw, 1000px"
               alt="painting a portrait in my basement studio in indiana"
