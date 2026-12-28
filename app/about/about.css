@@ -71,7 +71,7 @@
   .about-copy .end p + p::before { content: " "; }
 }
 
-#link-preview, #note {
+#note {
   position: fixed;
   z-index: 31;
   top: 0;
@@ -79,34 +79,9 @@
   pointer-events: none;
   user-select: none;
   width: max-content;
-  max-width: calc(100vw - 24px);
   box-sizing: border-box;
   overflow-wrap: anywhere;
   border-radius: 4px;
-}
-
-#link-preview {
-  padding: 9px 12px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 0 0 1px #15120b12, 0 2px 4px #15120b12, 0 8px 24px #15120b1a;
-  font-size: 13px;
-  line-height: 1.38;
-}
-
-#link-preview span {
-  display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--subtle);
-}
-
-[data-theme="dark"] #link-preview {
-  background: #302f2b;
-  box-shadow: 0 0 0 1px #fff2, 0 5px 20px #0005;
-}
-
-#note {
   padding: 5px 9px;
   max-width: min(211px, 100vw - 24px);
   font-size: 12px;
@@ -117,10 +92,10 @@
 }
 
 @media (forced-colors: active) {
-  #link-preview, #note { border: 1px solid CanvasText; }
+  #note { border: 1px solid CanvasText; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #link-preview, #note { animation: about-fade .09s ease-out; }
+  #note { animation: about-fade .09s ease-out; }
   @keyframes about-fade { from { opacity: 0; } to { opacity: 1; } }
 }

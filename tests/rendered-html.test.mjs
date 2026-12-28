@@ -102,7 +102,7 @@ test("the front door is the about page, also at /about", async () => {
       "hiking + backpacking + touching grass",
       "updating my travel sketchbook",
       "guitar! music!",
-      "writing essays",
+      "writing, sometimes",
       "crocheting pokémon and hats for my cat",
       "building keyboards",
       "competing in trap shooting",
@@ -115,13 +115,14 @@ test("the front door is the about page, also at /about", async () => {
       ["art", "/gallery"],
       ["tiktok", "https://www.tiktok.com/@yurtyobain"],
       ["travel sketchbook", "/sketchbooks"],
-      ["writing essays", "/blog"],
+      ["writing, sometimes", "/blog"],
       ["twitter", "https://x.com/hannahgao"],
       ["instagram", "https://www.instagram.com/hannahsgao/"],
       ["substack", "https://substack.com/@hannahgao"],
       ["hannahgaoart@gmail.com", "mailto:hannahgaoart@gmail.com"],
     ]);
-    assert.equal(html.match(/id="link-preview"/g)?.length, 1);
+    assert.doesNotMatch(html, /id="link-preview"/);
+    assert.equal(html.match(/id="note"/g)?.length, 1);
   }
 });
 

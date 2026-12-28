@@ -2,7 +2,7 @@ import { ABOUT_PHOTO } from "../artworks";
 import { SiteHeader } from "../site-header";
 import { links } from "./links";
 import { PhotoPreviews, PhotoRow } from "./photo-previews";
-import { AboutPreviews } from "./previews";
+import { StickerNote } from "./sticker-note";
 import { Stickers } from "./stickers";
 import "./about.css";
 import "./photo-previews.css";
@@ -70,7 +70,7 @@ export default function AboutPage() {
                 <PhotoRow album="hiking" suffix=" + touching grass">hiking + backpacking</PhotoRow>
                 <PhotoRow album="sketchbook" link={links.sketchbook} label="travel sketchbook">updating my</PhotoRow>
                 <PhotoRow album="guitar">guitar! music!</PhotoRow>
-                <li><a href="/blog">writing essays</a></li>
+                <li><a href="/blog">writing, sometimes</a></li>
                 <li>crocheting pokémon and hats for my cat</li>
                 <li>building keyboards</li>
                 <li>competing in trap shooting</li>
@@ -88,7 +88,7 @@ export default function AboutPage() {
           </PhotoPreviews>
         </div>
       </main>
-      <AboutPreviews />
+      <StickerNote />
     </>
   );
 }
