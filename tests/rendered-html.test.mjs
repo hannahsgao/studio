@@ -97,6 +97,7 @@ test("the front door is the about page, also at /about", async () => {
       "three national scholastic medals in art and writing",
       "tiktok micro influencing (16k+ followers, 4.5m+ views)",
     ]);
+    assert.deepEqual([...work.matchAll(/<span class="event-year"> (.*?)<\/span>/g)].map(m => m[1]), ["’26", "’25"]);
     const play = main.match(/<section class="play">(.*?)<\/section>/s)[1];
     assert.deepEqual(items(play), [
       "hiking + backpacking + touching grass",

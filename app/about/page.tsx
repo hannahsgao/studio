@@ -48,13 +48,13 @@ export default function AboutPage() {
               <h3><time dateTime="2026">2026</time></h3>
               <ul className="about-list" role="list">
                 <li>memory and personalization at openai</li>
-                <PhotoRow album="sponsorship" prefix="co-directed sponsorships for ">treehacks ’26</PhotoRow>
+                <PhotoRow album="sponsorship" prefix="co-directed sponsorships for " year="’26">treehacks</PhotoRow>
                 <li><a href={links.interview}>interviewed sam altman</a></li>
               </ul>
               <h3><time dateTime="2025">2025</time></h3>
               <ul className="about-list" role="list">
                 <PhotoRow album="poke" link={links.poke} label="Poke">design engineered at</PhotoRow>
-                <PhotoRow album="branding" prefix="branding for ">treehacks ’25</PhotoRow>
+                <PhotoRow album="branding" prefix="branding for " year="’25">treehacks</PhotoRow>
               </ul>
               <h3>earlier</h3>
               <ul className="about-list" role="list">

@@ -100,13 +100,15 @@ function place(panel: HTMLElement, album: AlbumName, zoom?: number) {
 type RowProps = {
   album: AlbumName;
   children: string;
+  year?: string;
   prefix?: string;
   suffix?: string;
   link?: string;
   label?: string;
 };
 
-export function PhotoRow({ album, children, prefix, suffix, link, label }: RowProps) {
+export function PhotoRow({ album, children, year, prefix, suffix, link, label }: RowProps) {
+  const eventTitle = year && `${children} ${year}`;
   const { active, select, paused, setPaused } = useContext(Photos)!;
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -157,11 +159,11 @@ export function PhotoRow({ album, children, prefix, suffix, link, label }: RowPr
         ref={trigger}
         type="button"
         className="photo-trigger"
-        aria-label={link ? `${children} ${label} — preview photos` : undefined}
+        aria-label={link ? `${children} ${label} — preview photos` : eventTitle}
         aria-expanded={pinned}
         aria-controls={`photos-${album}`}
         onClick={() => select(pinned ? null : { album, pinned: true })}
-      >{children}</button>
+      >{children}{year && <span className="event-year"> {year}</span>}</button>
       {link && <> <a href={link}>{label}</a></>}
       {suffix}
       <div
@@ -169,7 +171,7 @@ export function PhotoRow({ album, children, prefix, suffix, link, label }: RowPr
         ref={panel}
         className="photo-fan"
         role="group"
-        aria-label={`${label || children} previews`}
+        aria-label={`${label || eventTitle || children} previews`}
         inert={!pinned}
         data-large={zoom !== undefined || undefined}
       >

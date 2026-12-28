@@ -48,6 +48,15 @@
   margin-bottom: 16px;
 }
 
+/* When Work and Play stack, only the first line needs room for the date. */
+@media (width < 720px) {
+  .about-copy .work { display: block; }
+  .work h2 { margin-bottom: 5px; }
+  .work h3 { float: right; margin: .35em 0 0 1em; }
+  .work .about-list:not(:last-child) { margin-bottom: 7px; }
+  .work .event-year { display: none; }
+}
+
 @media (min-width: 720px) {
   .about-page .about-copy {
     grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
