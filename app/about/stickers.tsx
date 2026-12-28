@@ -8,6 +8,7 @@ const art = [
   ["mug", "painted-cat-mug", "adrianne lenker cat mug"],
   ["guitar", "white-electric", "my steve vai ibanez"],
   ["acoustic", "taylor-acoustic", "my lovely taylor"],
+  ["magikarp", "crochet-magikarp-hat", "crochet magikarp hat"],
   ["mudkip", "crochet-mudkip", "crochet mudkip"],
   ["hat", "pumpkin-hat-cat", "boots in a pumpkin hat"],
   ["eva", "evangelion-keyboard", "evangelion keeb"],

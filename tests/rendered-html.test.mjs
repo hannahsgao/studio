@@ -165,7 +165,7 @@ test("About bullets start with the selected stills and defer motion until intera
   }
 });
 
-test("About keeps the eight captioned stickers in one row after the contact links", async () => {
+test("About keeps the nine captioned stickers in one row after the contact links", async () => {
   const html = await page("/about");
   const row = html.match(/<div class="studio-row"[^>]*>(.*?)<\/div>/s);
   assert.ok(row && row.index > html.indexOf('href="mailto:'));
@@ -182,6 +182,7 @@ test("About keeps the eight captioned stickers in one row after the contact link
     ["/about/painted-cat-mug.webp", "adrianne lenker cat mug"],
     ["/about/white-electric.webp", "my steve vai ibanez"],
     ["/about/taylor-acoustic.webp", "my lovely taylor"],
+    ["/about/crochet-magikarp-hat.webp", "crochet magikarp hat"],
     ["/about/crochet-mudkip.webp", "crochet mudkip"],
     ["/about/pumpkin-hat-cat.webp", "boots in a pumpkin hat"],
     ["/about/evangelion-keyboard.webp", "evangelion keeb"],
