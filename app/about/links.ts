@@ -1,5 +1,5 @@
 export const links = {
-  interview: "https://www.youtube.com/watch?v=FjlymGBt-vY",
+  interview: "https://www.youtube.com/watch?v=FjlymGBt-vY&t=2257s",
   poke: "https://poke.com/",
   paintings: "/gallery",
   tiktok: "https://www.tiktok.com/@yurtyobain",
