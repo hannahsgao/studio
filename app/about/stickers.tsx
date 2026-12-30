@@ -97,6 +97,12 @@ export function Stickers() {
           <img data-sticker={id} src={`/about/${file}.webp`} alt="" draggable={false} loading="lazy" />
         </button>
       ))}
+      <a className="favorites-folder" href="/favorites" draggable={false}>
+        <img src="/about/favorites/sargent.webp" alt="" loading="lazy" />
+        <img src="/about/favorites/hozier.webp" alt="" loading="lazy" />
+        <img src="/about/favorites/irises.webp" alt="" loading="lazy" />
+        <span id="favorites">favorites</span>
+      </a>
       {moved && <button type="button" className="reset-stickers" onClick={reset}>reset stickers</button>}
     </div>
   );

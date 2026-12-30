@@ -7,6 +7,12 @@
   isolation: isolate;
 }
 
+/* Scale the nine movable objects together, leaving the last slot for the link. */
+@media (min-width: 640px) {
+  .studio-row { width: 85%; container-type: inline-size; }
+  .studio-row .favorites-folder { left: 103%; top: 55%; font-size: clamp(12px, 2cqw, 16px); }
+}
+
 .sticker {
   position: absolute;
   min-width: 44px;
@@ -71,19 +77,20 @@
     .sticker.mug      { left: 38%; top: 20%; width: 15%; height: 31%; }
     .sticker.guitar   { left: 61%; top: 0;   width: 16%; height: 56%; }
     .sticker.acoustic { left: 78%; top: 3%;  width: 16%; height: 60%; }
-    .sticker.magikarp { left: 2%;  top: 57%; width: 18%; height: 38%; }
-    .sticker.mudkip   { left: 21%; top: 61%; width: 16%; height: 34%; }
-    .sticker.hat      { left: 39%; top: 55%; width: 18%; height: 41%; }
-    .sticker.eva      { left: 62%; top: 70%; width: 29%; height: 25%; }
+    .sticker.magikarp { left: 0;   top: 57%; width: 16%; height: 38%; }
+    .sticker.mudkip   { left: 17%; top: 61%; width: 15%; height: 34%; }
+    .sticker.hat      { left: 33%; top: 55%; width: 16%; height: 41%; }
+    .sticker.eva      { left: 50%; top: 68%; width: 21%; height: 25%; }
+    .studio-row .favorites-folder { right: 0; top: 78%; }
   }
 
-  /* Let the pairs follow their sections as text wraps. Only the buttons intercept taps. */
+  /* Let the pairs follow their sections as text wraps. Only the objects intercept taps. */
   @supports (grid-template-rows: subgrid) {
     .about-copy {
       --guitar-height: clamp(84px, 24vw, 106px);
       --guitar-width: clamp(44px, 12vw, 52px);
       --strings-space: calc(2 * var(--guitar-width) + 9px);
-      grid-template-rows: [intro] auto [work] auto [play] auto [contact] auto [desk] clamp(90px, 26vw, 119px);
+      grid-template-rows: [intro] auto [work] auto [play] auto [contact] auto [desk] clamp(104px, 30vw, 142px);
     }
     .about-copy .intro { grid-area: intro / 1; }
     .about-copy .work { grid-area: work / 1; }
@@ -132,12 +139,13 @@
       right: 2px;
       --angle: 10deg;
     }
-    .studio-row :is(.mug, .eva, .magikarp, .mudkip, .hat) { grid-row: desk / -1; }
-    .studio-row .mug      { left: 1%;  top: 16%; width: 16%; height: 56%; --angle: -10deg; }
-    .studio-row .eva      { left: 18%; top: 44%; width: 27%; height: 46%; --angle: 10deg; }
-    .studio-row .magikarp { left: 46%; top: 2%;  width: 17%; height: 56%; --angle: 8deg; }
-    .studio-row .mudkip   { left: 64%; top: 17%; width: 16%; height: 57%; --angle: -9deg; }
-    .studio-row .hat      { left: 81%; top: -5%; width: 18%; height: 67%; --angle: 9deg; }
+    .studio-row :is(.mug, .eva, .magikarp, .mudkip, .hat, .favorites-folder) { grid-row: desk / -1; }
+    .studio-row .mug      { left: 0;   top: 10%; width: 15%; height: 49%; --angle: -10deg; }
+    .studio-row .eva      { left: 12%; top: 53%; width: 26%; height: 42%; --angle: 10deg; }
+    .studio-row .magikarp { left: 19%; top: 0;   width: 16%; height: 46%; --angle: 8deg; }
+    .studio-row .mudkip   { left: 38%; top: 25%; width: 15%; height: 51%; --angle: -9deg; }
+    .studio-row .hat      { left: 55%; top: 3%;  width: 16%; height: 56%; --angle: 9deg; }
+    .studio-row .favorites-folder { right: 1%; top: 54%; }
 
     @media (max-width: 359px) {
       .studio-row .palette { top: -21px; }

@@ -40,17 +40,9 @@
 }
 .work .about-list { margin-top: 0; }
 
-.about-copy .end {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 1em;
-  align-items: center;
-  scroll-margin-block-start: 30svh;
-}
-
 .about-copy .end::before {
   content: "";
-  grid-column: 1 / -1;
+  display: block;
   width: 24px;
   border-top: 1px solid var(--rule);
   margin-bottom: 16px;
@@ -70,7 +62,6 @@
     gap: clamp(22px, 2vw, 28px) clamp(40px, 4.25vw, 57px);
   }
   .about-copy :is(.intro, .end, .studio-row) { grid-column: 1 / -1; }
-  .about-copy .end { grid-template-columns: subgrid; column-gap: inherit; }
   .about-copy .about-list li { padding-left: 0; }
   .about-copy .about-list li::before { left: -1.15em; }
   .about-copy .work { column-gap: calc(1.15em + 12px); }
@@ -86,11 +77,6 @@
   .about-page .about-copy { margin-top: 21px; line-height: 1.5; }
   .about-copy .end p { display: inline; }
   .about-copy .end p + p::before { content: " "; }
-}
-
-@media (max-width: 349px) {
-  .about-copy .end { column-gap: 10px; }
-  .about-copy .end > div { font-size: 14.5px; }
 }
 
 #note {

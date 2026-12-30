@@ -219,9 +219,10 @@ test("the front door is the about page, also at /about", async () => {
       ["hannahgaoart@gmail.com", "mailto:hannahgaoart@gmail.com"],
       ["favorites", "/favorites"],
     ]);
-    const folder = main.match(/<a\b[^>]*href="\/favorites"[^>]*>(.*?)<\/a>/s);
-    assert.match(main, /<div[^>]*id="favorites"/);
-    assert.ok(folder && folder.index > main.indexOf('href="mailto:'));
+    const row = main.match(/<div class="studio-row"[^>]*>(.*?)<\/div>/s)[1];
+    const folder = row.match(/<a\b[^>]*href="\/favorites"[^>]*>(.*?)<\/a>/s);
+    assert.ok(folder && folder.index > row.indexOf('data-sticker="eva"'));
+    assert.match(folder[1], /id="favorites">favorites<\/span>/);
     const previews = [...main.matchAll(/<img\b[^>]*src="(\/about\/favorites\/[^"]+)"[^>]*>/g)];
     assert.deepEqual(previews.map(([, src]) => src), ["sargent", "hozier", "irises"].map(id => `/about/favorites/${id}.webp`));
     for (const [img] of previews) {

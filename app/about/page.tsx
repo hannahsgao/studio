@@ -77,21 +77,13 @@ export default function AboutPage() {
               </ul>
             </section>
 
-            <div className="end" id="favorites">
-              <div>
-                <p>
-                  you can find me on <a href={links.twitter}>twitter</a>,{" "}
-                  <a href={links.instagram}>instagram</a>, <a href={links.tiktok}>tiktok</a>,{" "}
-                  and <a href={links.substack}>substack</a>,
-                </p>
-                <p>or email me at <a href={links.email}>hannahgaoart@gmail.com</a>.</p>
-              </div>
-              <a className="favorites-folder" href="/favorites">
-                <img src="/about/favorites/sargent.webp" alt="" loading="lazy" />
-                <img src="/about/favorites/hozier.webp" alt="" loading="lazy" />
-                <img src="/about/favorites/irises.webp" alt="" loading="lazy" />
-                <span>favorites</span>
-              </a>
+            <div className="end">
+              <p>
+                you can find me on <a href={links.twitter}>twitter</a>,{" "}
+                <a href={links.instagram}>instagram</a>, <a href={links.tiktok}>tiktok</a>,{" "}
+                and <a href={links.substack}>substack</a>,
+              </p>
+              <p>or email me at <a href={links.email}>hannahgaoart@gmail.com</a>.</p>
             </div>
             <Stickers />
           </PhotoPreviews>
