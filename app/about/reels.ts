@@ -26,7 +26,7 @@ export const reels: Reel[] = [
     link: { to: "artgram" },
   },
   { id: "hoover", file: "tower-reel", name: "voxelized hoover tower", gridName: "hoover tower", caption: "modeling hoover tower one voxel at a time" },
-  { id: "rhythm", file: "reel-rhythm", name: "multiplexed led rhythm game", gridName: "rhythm game", caption: "four buttons, 64 lights and a lot of soldering", webp: true },
+  { id: "rhythm", file: "reel-rhythm", name: "multiplexed led rhythm game", gridName: "rhythm game", caption: "four buttons, 64 lights and a lot of soldering (bad apple?)", webp: true },
   { id: "switch", file: "box-story", name: "a very stubborn box", gridName: "stubborn box", caption: "engr40m" },
   { id: "on-stage", file: "cut-live", name: "music", caption: "with friends!" },
   { id: "dolomites", file: "cut-outdoors", name: "touching grass", caption: "wow nature is awesome guys" },
