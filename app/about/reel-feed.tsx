@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { createReelWheel } from "./reel-input";
 import { links } from "./links";
 import { ReelIcon, SeekBar } from "./reel-controls";
@@ -48,7 +48,7 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
   const [leaving, setLeaving] = useState<string>();
   const [drag, setDrag] = useState(0);
   const [muted, setMuted] = useState(savedMutePreference);
-  const [blocked, setBlocked] = useState(false);
+  const [needsSoundGesture, setNeedsSoundGesture] = useState(false);
   const [warmIndex, setWarmIndex] = useState<number | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
   const [paused, setPaused] = useState(() => reduceMotion().matches);
@@ -58,6 +58,8 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
   const [browsing, setBrowsing] = useState(false);
   const autoAdvanced = useRef(-Infinity);
   const player = useRef<HTMLVideoElement>(null);
+  const activeFrame = useRef<HTMLDivElement>(null);
+  const transition = useRef<{ to: number; direction: number; drag: number } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const gesture = useRef<{ id: number; start: number; time: number; link: boolean } | null>(null);
   const reel = reels[index];
@@ -68,7 +70,6 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
     setPlaybackIndex(index);
     setScrubbing(false);
     setWaiting(false);
-    setBlocked(false);
     setWarmIndex(null);
     setPaused(reduceMotion().matches);
     setError(false);
@@ -78,15 +79,39 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
     const next = wrap(n);
     const video = player.current;
     if (video && video.dataset.reel !== reels[next].id) {
-      // Slide out the frame the viewer was watching. Replacing it with its
-      // poster immediately looks like a second cut during the swipe.
       video.pause();
-      setLeaving(!dialog.current?.open && video.readyState >= 2 ? video.dataset.reel : undefined);
+      const direction = next === wrap(index + 1) ? 1 : next === wrap(index - 1) ? -1 : 0;
+      // Keep one actual playback element (including its browser permission)
+      // while animating the adjacent preview into the active slot.
+      if (!dialog.current?.open && direction) {
+        transition.current = { to: next, direction, drag };
+        setLeaving(video.dataset.reel);
+      } else setLeaving(undefined);
     }
     onSelect(next);
     setDrag(0);
     gesture.current = null;
-  }, [onSelect]);
+  }, [onSelect, index, drag]);
+
+  useLayoutEffect(() => {
+    const move = transition.current;
+    transition.current = null;
+    const frame = activeFrame.current;
+    if (!frame || !move || move.to !== index || reduceMotion().matches) return;
+    const distance = move.direction * frame.clientHeight + move.drag;
+    const options = { duration: 260, easing: "cubic-bezier(.22,.72,.27,1)" };
+    const incoming = frame.animate([
+      { transform: "translate3d(0," + distance + "px,0)" },
+      { transform: "translate3d(0,0,0)" },
+    ], options);
+    const outgoing = frame.parentElement?.querySelector<HTMLElement>(
+      '.reel-frame[data-id="' + reels[wrap(index - move.direction)].id + '"]',
+    )?.animate([
+      { transform: "translate3d(0," + move.drag + "px,0)" },
+      { transform: "translate3d(0," + -move.direction * 100 + "%,0)" },
+    ], options);
+    return () => { incoming.cancel(); outgoing?.cancel(); };
+  }, [index]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -113,8 +138,8 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
     const video = player.current;
     if (!video) return;
     const el: HTMLVideoElement = video;
-    el.muted = muted;
-    if (!watching || !ready || paused || blocked || scrubbing || browsing || hidden || error) {
+    el.muted = muted || needsSoundGesture;
+    if (!watching || !ready || paused || scrubbing || browsing || hidden || error) {
       el.pause();
       return;
     }
@@ -125,7 +150,11 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
       el.play().catch(reason => {
         if (!current || retry !== retried || player.current !== el) return;
         // Autoplay permission is not the viewer's audio preference.
-        if (reason.name === "NotAllowedError") setBlocked(true);
+        if (reason.name === "NotAllowedError" && !el.muted) {
+          // Keep autoplay alive without overwriting the preference. Until
+          // a viewer gesture unlocks sound, all reels use muted playback.
+          setNeedsSoundGesture(true);
+        } else if (reason.name === "NotAllowedError") setPaused(true);
         else if (el.error) recover();
         else if (reason.name !== "AbortError") setPaused(true);
       });
@@ -146,7 +175,7 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
       el.removeEventListener("error", recover);
       if (player.current !== el) el.pause();
     };
-  }, [watching, ready, index, muted, hidden, paused, blocked, scrubbing, browsing, error]);
+  }, [watching, ready, index, muted, hidden, paused, needsSoundGesture, scrubbing, browsing, error]);
 
   useEffect(() => {
     const grid = dialog.current!;
@@ -230,14 +259,16 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
 
   // Call play directly in the gesture: Safari may reject audible autoplay
   // even when the preference is on. Don't change the preference on rejection.
-  function playFromGesture() {
+  function playFromGesture(playMuted = muted || needsSoundGesture) {
     const el = player.current;
     if (!el) return;
-    setBlocked(false);
+    const id = el.dataset.reel;
     setPaused(false);
+    el.muted = playMuted;
     void el.play().catch(reason => {
-      if (player.current !== el) return;
-      if (reason.name === "NotAllowedError") setBlocked(true);
+      if (player.current !== el || el.dataset.reel !== id) return;
+      if (reason.name === "NotAllowedError" && !playMuted) setNeedsSoundGesture(true);
+      else if (reason.name === "NotAllowedError") setPaused(true);
     });
   }
 
@@ -246,40 +277,41 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
       player.current?.load();
       setError(false);
       playFromGesture();
-    } else if (paused || blocked) playFromGesture();
+    } else if (paused) playFromGesture();
     else setPaused(true);
   }
 
   function toggleSound() {
-    const next = !muted;
+    const next = !(muted || needsSoundGesture);
+    setNeedsSoundGesture(false);
     setMuted(next);
     try { localStorage.setItem(soundKey, String(next)); } catch {}
     const el = player.current;
     if (!el) return;
     el.muted = next;
-    if (watching && !paused && !scrubbing && !browsing && !hidden && !error) playFromGesture();
+    if (watching && !paused && !scrubbing && !browsing && !hidden && !error) playFromGesture(next);
   }
 
   return (
     <main className="reel-feed" hidden={!watching} aria-label="Hannah Gao’s video portfolio">
       <div className="reel-stage">
-        <div className="reel-screen" data-paused={paused || blocked || undefined}
+        <div className="reel-screen" data-paused={paused || undefined}
           onPointerDown={press} onPointerMove={move} onPointerUp={release}
           onPointerCancel={() => { gesture.current = null; setDrag(0); }}>
           {[-1, 0, 1].map(offset => {
             const item = reels[wrap(index + offset)];
             const active = offset === 0;
-            // Warm only the next reel, once the current one is playing. Keep
-            // its keyed video node so advancing reuses loaded metadata.
+            // Warm only the next reel, once the current one is playing.
+            // The active player stays mounted across source changes.
             const warming = offset === 1 && watching && !hidden && !browsing && warmIndex === index;
             return (
-              <div key={item.id} className="reel-frame" data-id={item.id} data-framing={item.framing} aria-hidden={!active}
+              <div key={active ? "active" : item.id} ref={active ? activeFrame : null} className="reel-frame" data-id={item.id} data-framing={item.framing} aria-hidden={!active}
                 style={{ transform: `translate3d(0,calc(${100 * offset}% + ${drag}px),0)`, transition: drag || browsing ? "none" : undefined }}>
-                {active || warming || item.id === leaving ? (
+                {active || warming ? (
                   <video ref={active ? player : null} data-reel={item.id} playsInline
-                    preload={!ready || !watching || hidden ? "none" : !active || paused || blocked ? "metadata" : "auto"}
+                    preload={!ready || !watching || hidden ? "none" : !active || paused ? "metadata" : "auto"}
                     aria-label={item.name}
-                    src={videoPath(item)} poster={posterPath(item)} muted={!active || muted}
+                    src={videoPath(item)} poster={posterPath(item)} muted={!active || muted || needsSoundGesture}
                     onWaiting={() => { if (active) setWaiting(true); }}
                     onPlaying={() => { if (active) { setWaiting(false); setWarmIndex(index); } }}
                     onEnded={event => {
@@ -293,10 +325,10 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
                     }} />
                 ) : <img src={posterPath(item)} alt="" draggable={false} fetchPriority="low" />}
                 {active && (
-                  <button className="reel-touch" aria-label={error ? "Retry" : paused || blocked ? "Play" : "Pause"}
+                  <button className="reel-touch" aria-label={error ? "Retry" : paused ? "Play" : "Pause"}
                     onClick={e => { if (e.detail === 0) toggle(); }}>
                     {error ? <span className="reel-play">retry</span> :
-                      paused || blocked ? <span className="reel-play"><ReelIcon name="play" size={31} /></span> :
+                      paused ? <span className="reel-play"><ReelIcon name="play" size={31} /></span> :
                       waiting && <span className="reel-loading" aria-label="Loading video" role="status" />}
                   </button>
                 )}
@@ -311,8 +343,8 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
             <button className="reel-grid-open" onClick={() => setBrowsing(true)} aria-label="Browse all reels" aria-haspopup="dialog">
               <ReelIcon name="grid" size={19} /> {index + 1} / {reels.length}
             </button>
-            <button aria-label={muted ? "Unmute" : "Mute"} onClick={toggleSound}>
-              <ReelIcon name={muted ? "muted" : "sound"} />
+            <button aria-label={needsSoundGesture ? "Enable sound" : muted ? "Unmute" : "Mute"} onClick={toggleSound}>
+              <ReelIcon name={muted || needsSoundGesture ? "muted" : "sound"} />
             </button>
           </div>
           <SeekBar key={reel.id} player={player} onScrub={setScrubbing} />
