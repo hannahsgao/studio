@@ -30,8 +30,6 @@ export const reels: Reel[] = [
   { id: "keys", file: "cut-keyboard", name: "mechanical keyboards", gridName: "keyboards", caption: "evangelion (nk creams) + cat (akko rosewood) kbs", framing: "portrait" },
   { id: "switch", file: "box-story", name: "a very stubborn box", gridName: "stubborn box", caption: "engr40m" },
   { id: "on-stage", file: "cut-live", name: "music", caption: "with friends!" },
-  { id: "guitar", file: "cut-guitar", name: "playing god", caption: "polyphia cover", framing: "story" },
-  { id: "acoustic", file: "cut-acoustic", name: "ingydar", caption: "adrianne lenker cover", framing: "portrait" },
   { id: "dolomites", file: "cut-outdoors", name: "touching grass", caption: "wow nature is awesome guys" },
 ];
 
