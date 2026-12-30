@@ -173,10 +173,6 @@ body {
   margin: 0;
 }
 
-.about-section {
-  display: grid;
-}
-
 .about-list,
 .blog-list,
 .blog-index-list {
@@ -202,14 +198,6 @@ body {
   position: absolute;
   left: 0;
   content: ">";
-}
-
-.about-divider {
-  width: 24px;
-  margin: 0;
-  border: 0;
-  border-top: 1px solid currentColor;
-  opacity: 0.35;
 }
 
 .about-copy a,
@@ -518,8 +506,7 @@ body {
   padding-top: var(--header-height);
 }
 
-.gallery--editorial,
-.gallery--grid {
+.gallery--editorial {
   background: var(--paper);
   isolation: isolate;
 }

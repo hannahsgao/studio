@@ -195,7 +195,7 @@ main.reel-feed {
 }
 .reel-rail button:hover { background: color-mix(in srgb, var(--ink) 11%, transparent); }
 
-/* Keep all twelve covers in view on a laptop. Short windows can scroll. */
+/* Keep the covers in view on a laptop. Short windows can scroll. */
 .reel-dialog {
   --bar: 54px;
   width: min(92vw, clamp(570px, 100dvh - 60px, 960px));
@@ -335,11 +335,6 @@ main.reel-feed {
   .reel-title h2 { font-size: 16px; margin-bottom: 3px; }
   .reel-title p { font-size: 14px; }
   .reel-timeline { height: 32px; }
-}
-/* On the shortest screens the original lower-left sticker needs one line of clearance. */
-@media (max-height: 800px) {
-  .reel-frame[data-id="acoustic"] .reel-title :is(h2,p) { display: inline; }
-  .reel-frame[data-id="acoustic"] h2::after { content: " · "; font-weight: 400; }
 }
 @media (max-height: 480px) {
   .reel-screen { --edge: 10px; }

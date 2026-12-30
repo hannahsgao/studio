@@ -29,9 +29,6 @@ const label = ({ title, medium, width, height, year }: Artwork) =>
   [title, medium, width !== null && height !== null ? `${width} by ${height} inches` : null, year]
     .filter(Boolean).join(", ");
 
-// Start loading the original before the focus view opens, including for keyboard and touch.
-const warm = (artwork: Artwork) => { new Image().src = artwork.src; };
-
 type Open = (artwork: Artwork, trigger: HTMLButtonElement) => void;
 
 function GridArtwork({ artwork, index, eager, onOpen }: { artwork: Artwork; index: number; eager: boolean; onOpen: Open }) {
@@ -49,8 +46,6 @@ function GridArtwork({ artwork, index, eager, onOpen }: { artwork: Artwork; inde
         type="button"
         aria-haspopup="dialog"
         aria-label={`Focus ${label(artwork)}`}
-        onPointerEnter={() => warm(artwork)}
-        onFocus={() => warm(artwork)}
         onClick={(event) => onOpen(artwork, event.currentTarget)}
       >
         <picture>
@@ -374,9 +369,7 @@ export function GalleryExplorer() {
                           data-work={artwork.src}
                           aria-label={`Focus ${label(artwork)}`}
                           style={{ width: inches(wallSize(artwork).width), height: inches(wallSize(artwork).height) }}
-                          onFocus={() => warm(artwork)}
                           onPointerEnter={() => {
-                            warm(artwork);
                             if (selected && selected !== artwork.src) setSelected(null);
                           }}
                           onClick={(event) => open(artwork, event.currentTarget)}

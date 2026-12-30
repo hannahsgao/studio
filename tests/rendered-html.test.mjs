@@ -71,6 +71,7 @@ test("the site starts light and restores only a saved dark preference before ren
 test("every reel has a distinct link, playable asset and cover", () => {
   assert.ok(reels.length > 0);
   assert.equal(new Set(reels.map(reel => reel.id)).size, reels.length);
+  assert.ok(reels.every(reel => !["guitar", "acoustic", "keys"].includes(reel.id)));
   for (const reel of reels) {
     assert.ok(publicFile(videoPath(reel)), reel.id);
     assert.ok(publicFile(posterPath(reel)), reel.id);
@@ -281,6 +282,7 @@ test("About bullets start with the selected stills and defer motion until intera
       const panel = row.match(/<div\b[^>]*id="photos-[^"]+"[^>]*>/)[0];
       assert.equal(attribute(panel, "id"), attribute(trigger, "aria-controls"));
       assert.match(panel, /\binert\b/);
+      assert.match(panel, /\bhidden\b/, "unseen photo fans must not issue image requests");
       const images = [...row.matchAll(/<img\b[^>]*>/g)].map(([tag]) => {
         assert.equal(attribute(tag, "loading"), "lazy");
         const src = attribute(tag, "src");

@@ -111,6 +111,9 @@ export function PhotoRow({ album, children, year, prefix, suffix, link, label }:
   const eventTitle = year && `${children} ${year}`;
   const { active, select, paused, setPaused } = useContext(Photos)!;
   const trigger = useRef<HTMLButtonElement>(null);
+  // Keep the fan mounted once approached so closing can still animate, but
+  // don't fetch a whole album merely because its invisible box is in view.
+  const [primed, setPrimed] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const open = active?.album === album;
   const pinned = open && active.pinned;
@@ -141,6 +144,7 @@ export function PhotoRow({ album, children, year, prefix, suffix, link, label }:
       data-pinned={pinned || undefined}
       onPointerEnter={event => {
         if (event.pointerType === "mouse" && !event.buttons && !active?.pinned) {
+          setPrimed(true);
           select({ album, pinned: false }, 38);
         }
       }}
@@ -148,7 +152,10 @@ export function PhotoRow({ album, children, year, prefix, suffix, link, label }:
         if (event.pointerType === "mouse" && !active?.pinned) select(null, 66);
       }}
       onFocus={event => {
-        if (event.target.matches(":focus-visible") && !active?.pinned) select({ album, pinned: false });
+        if (event.target.matches(":focus-visible") && !active?.pinned) {
+          setPrimed(true);
+          select({ album, pinned: false });
+        }
       }}
       onBlur={event => {
         if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) select(null);
@@ -162,7 +169,11 @@ export function PhotoRow({ album, children, year, prefix, suffix, link, label }:
         aria-label={link ? `${children} ${label} — preview photos` : eventTitle}
         aria-expanded={pinned}
         aria-controls={`photos-${album}`}
-        onClick={() => select(pinned ? null : { album, pinned: true })}
+        onPointerDown={() => setPrimed(true)}
+        onClick={() => {
+          setPrimed(true);
+          select(pinned ? null : { album, pinned: true });
+        }}
       >{children}{year && <span className="event-year"> {year}</span>}</button>
       {link && <> <a href={link}>{label}</a></>}
       {suffix}
@@ -171,6 +182,7 @@ export function PhotoRow({ album, children, year, prefix, suffix, link, label }:
         ref={panel}
         className="photo-fan"
         role="group"
+        hidden={!primed && !open}
         aria-label={`${label || eventTitle || children} previews`}
         inert={!pinned}
         data-large={zoom !== undefined || undefined}
@@ -203,7 +215,8 @@ export function PhotoRow({ album, children, year, prefix, suffix, link, label }:
                 draggable={false}
                 onLoad={() => { if (zoom === i && panel.current) place(panel.current, album, zoom); }}
               />
-              {clips && open && !paused && <img src={folder + file + "-motion.webp"} alt="" draggable={false} />}
+              {clips && open && !paused && (zoom === undefined || zoom === i) &&
+                <img src={folder + file + "-motion.webp"} alt="" draggable={false} decoding="async" />}
             </button>
           </div>
         ))}

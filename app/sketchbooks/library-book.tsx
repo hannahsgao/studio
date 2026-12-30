@@ -204,7 +204,7 @@ export function LibraryBook({ place, open, away, pickup, warm, focus, onTurn, on
 
   const image = volumes[place.book].cover;
   return (
-    <BookFrame start={start} target={place} surface="library" shown={presented}
+    <BookFrame start={start} target={place} shown={presented}
       // Toggling inert restyles the whole reader, so it changes only out of sight.
       inert={away}
       onTurn={onTurn} onEscape={onClose} onReader={connect}>

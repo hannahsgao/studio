@@ -20,11 +20,10 @@ export function moveReader(doc: Document, win: Window, place: Bookmark) {
 
 type FrameProps = {
   start: Bookmark;
-  target?: Bookmark;
-  surface: "notes" | "table" | "ribbon" | "library";
+  target: Bookmark;
   // False hides the reader (it stays loaded); `inert` also takes away input.
-  shown?: boolean;
-  inert?: boolean;
+  shown: boolean;
+  inert: boolean;
   onTurn?: (position: Bookmark) => void;
   onEscape?: () => void;
   // Runs each time the reader document loads; may return a cleanup.
@@ -35,14 +34,14 @@ type FrameProps = {
 // The published reader (/sketchbook/) ships separately. This frame dresses it
 // for the site, follows its position, and moves it to `target` in place, so
 // its warmed scans and animations carry between volumes.
-export function BookFrame({ start, target, surface, shown = true, inert = false, onTurn, onEscape, onReader, children }: FrameProps) {
+export function BookFrame({ start, target, shown, inert, onTurn, onEscape, onReader, children }: FrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [position, setPosition] = useState(start);
   // The library mounts after hydration. Keep the same reader through rotation,
   // including when a tablet gains or loses a pointing device.
-  const [touch, setTouch] = useState(() => surface === "library" && typeof window !== "undefined" &&
+  const [touch, setTouch] = useState(() => typeof window !== "undefined" &&
     matchMedia("(pointer: coarse)").matches && HTMLScriptElement.supports?.("importmap"));
   const callbacks = useRef({ onTurn, onEscape, onReader });
   useEffect(() => { callbacks.current = { onTurn, onEscape, onReader }; });
@@ -64,11 +63,11 @@ export function BookFrame({ start, target, surface, shown = true, inert = false,
         return;
       }
 
-      doc.documentElement.dataset.surface = surface;
+      doc.documentElement.dataset.surface = "library";
       // The outer page owns Back; the reader would add an entry for every leaf.
       const history = win.history;
       const push = history.pushState;
-      if (surface === "library" || surface === "notes") history.pushState = history.replaceState;
+      history.pushState = history.replaceState;
 
       let theme: HTMLLinkElement | undefined;
       if (doc.querySelector<HTMLLinkElement>('link[href="/sketchbook-embed.css"]')?.sheet) setReady(true);
@@ -143,15 +142,14 @@ export function BookFrame({ start, target, surface, shown = true, inert = false,
       element.removeEventListener("load", connect);
       disconnect();
     };
-  }, [surface, touch]);
+  }, [touch]);
 
-  const targetBook = target?.book;
-  const targetPage = target?.page;
+  const { book: targetBook, page: targetPage } = target;
   useEffect(() => {
     const doc = frame.current?.contentDocument;
     const win = frame.current?.contentWindow;
     const choices = doc?.getElementById("books");
-    if (!ready || !targetBook || !targetPage || !doc || !win || !choices) return;
+    if (!ready || !doc || !win || !choices) return;
     const place = { book: targetBook, page: targetPage };
     // Wait for the reader's first volume before moving it.
     const observer = new MutationObserver(move);
@@ -164,10 +162,10 @@ export function BookFrame({ start, target, surface, shown = true, inert = false,
   }, [ready, targetBook, targetPage]);
 
   return (
-    <div className={`book-frame-host book-frame-host--${surface}`} data-ready={ready && shown}>
+    <div className="book-frame-host book-frame-host--library" data-ready={ready && shown}>
       {!failed && children}
       {failed ? (
-        <p className="book-error">The reader could not open. <a href={libraryUrl(target ?? position)}>Try again ↗</a></p>
+        <p className="book-error">The reader could not open. <a href={libraryUrl(target)}>Try again ↗</a></p>
       ) : (
         <iframe
           key={touch ? "touch" : "standard"}
@@ -177,11 +175,6 @@ export function BookFrame({ start, target, surface, shown = true, inert = false,
           title={`${volumes[position.book].title} — interactive sketchbook`}
           allowFullScreen
         />
-      )}
-      {!failed && (surface === "table" || surface === "ribbon") && (
-        <a className="book-fullsize" href={libraryUrl(position)} target="_blank" rel="noopener noreferrer">
-          full reader ↗
-        </a>
       )}
     </div>
   );
