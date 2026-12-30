@@ -98,9 +98,10 @@ export function Stickers() {
         </button>
       ))}
       <a className="favorites-folder" href="/favorites" draggable={false}>
-        <img src="/about/favorites/sargent.webp" alt="" loading="lazy" />
-        <img src="/about/favorites/hozier.webp" alt="" loading="lazy" />
-        <img src="/about/favorites/irises.webp" alt="" loading="lazy" />
+        {["sargent", "hozier", "irises"].map(name => (
+          <img key={name} src={`/about/favorites/folder/${name}.webp`}
+            width={120} height={128} alt="" loading="lazy" decoding="async" />
+        ))}
         <span id="favorites">favorites</span>
       </a>
       {moved && <button type="button" className="reset-stickers" onClick={reset}>reset stickers</button>}

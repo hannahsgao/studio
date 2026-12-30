@@ -224,8 +224,9 @@ test("the front door is the about page, also at /about", async () => {
     assert.ok(folder && folder.index > row.indexOf('data-sticker="eva"'));
     assert.match(folder[1], /id="favorites">favorites<\/span>/);
     const previews = [...main.matchAll(/<img\b[^>]*src="(\/about\/favorites\/[^"]+)"[^>]*>/g)];
-    assert.deepEqual(previews.map(([, src]) => src), ["sargent", "hozier", "irises"].map(id => `/about/favorites/${id}.webp`));
-    for (const [img] of previews) {
+    assert.deepEqual(previews.map(([, src]) => src), ["sargent", "hozier", "irises"].map(id => `/about/favorites/folder/${id}.webp`));
+    for (const [img, src] of previews) {
+      assert.ok(publicFile(src), src);
       assert.ok(folder[1].includes(img));
       assert.equal(attribute(img, "loading"), "lazy");
       assert.equal(attribute(img, "alt"), "");
@@ -240,12 +241,17 @@ test("favorites renders the loose prints and links back to the About folder", as
   assertNavigation(html, undefined);
   assert.match(html, /<a[^>]*href="\/#favorites"[^>]*>&lt;- favorites<\/a>/);
   const prints = sheets.flat();
-  assert.equal(new Set(prints.map(print => print.src)).size, 36);
+  assert.equal(new Set(prints.map(print => print.file)).size, 36);
   const images = [...html.matchAll(/<button[^>]*aria-haspopup="dialog"[^>]*>(<img\b[^>]*>)<\/button>/g)];
   assert.equal(images.length, prints.length);
   for (const [index, [, img]] of images.entries()) {
-    const { src, name, width, height, source } = prints[index];
+    const { file, name, width, height, source } = prints[index];
+    const src = `/about/favorites/${file}`;
+    const small = `/about/favorites/small/${file}`;
     assert.equal(attribute(img, "src"), src);
+    assert.equal(attribute(img, "srcSet"), `${small} 1x, ${src} 2x`);
+    assert.equal(attribute(img, "loading"), index === 0 ? "eager" : "lazy");
+    assert.ok(publicFile(small), small);
     assert.ok(publicFile(src), src);
     assert.equal(attribute(img, "alt").replaceAll("&#x27;", "'"), name);
     assert.equal(Number(attribute(img, "width")), width);

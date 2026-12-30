@@ -1,5 +1,5 @@
 export type Favorite = {
-  src: string;
+  file: string;
   name: string;
   width: number;
   height: number;
@@ -12,7 +12,7 @@ export type Favorite = {
 export const sheets: Favorite[][] = [
   [
     {
-      src: "/about/favorites/irises.webp", name: "irises",
+      file: "irises.webp", name: "irises",
       width: 450, height: 344, placement: [123, 94, 245, -3, 3],
       source: {
         title: "Vincent van Gogh · J. Paul Getty Museum",
@@ -20,7 +20,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/hozier.webp", name: "hozier",
+      file: "hozier.webp", name: "hozier",
       width: 368, height: 368, placement: [319, 82, 166, 5, 1],
       source: {
         title: "Hozier",
@@ -28,7 +28,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/rae.webp", name: "rae klein",
+      file: "rae.webp", name: "rae klein",
       width: 398, height: 454, placement: [436, 81, 136, 3, 5],
       source: {
         title: "If You Love Me, You Will Be On Fire",
@@ -36,7 +36,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/nirvana.webp", name: "nirvana",
+      file: "nirvana.webp", name: "nirvana",
       width: 285, height: 282, placement: [82, 245, 158, 4, 5],
       source: {
         title: "Incesticide",
@@ -44,7 +44,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/radiohead.webp", name: "radiohead",
+      file: "radiohead.webp", name: "radiohead",
       width: 365, height: 365, placement: [249, 223, 185, -5, 6],
       source: {
         title: "The Bends",
@@ -52,7 +52,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/thief.webp", name: "big thief",
+      file: "thief.webp", name: "big thief",
       width: 285, height: 285, placement: [418, 236, 181, 4, 4],
       source: {
         title: "Dragon New Warm Mountain I Believe in You",
@@ -60,11 +60,11 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/haus.webp", name: "haus coffee",
+      file: "haus.webp", name: "haus coffee",
       width: 250, height: 333, placement: [83, 397, 161, -3, 1],
     },
     {
-      src: "/about/favorites/oleksii.webp", name: "oleksii shcherbak",
+      file: "oleksii.webp", name: "oleksii shcherbak",
       width: 265, height: 333, placement: [250, 389, 179, 4, 5],
       source: {
         title: "Victims of Grenouille · Rukh Art Hub, p. 11",
@@ -72,7 +72,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/tyler.webp", name: "tyler childers",
+      file: "tyler.webp", name: "tyler childers",
       width: 285, height: 285, placement: [417, 409, 174, -4, 7],
       source: {
         title: "Purgatory",
@@ -82,7 +82,7 @@ export const sheets: Favorite[][] = [
   ],
   [
     {
-      src: "/about/favorites/monet.webp", name: "impression, sunrise",
+      file: "monet.webp", name: "impression, sunrise",
       width: 450, height: 349, placement: [143, 113, 288, 3, 3],
       source: {
         title: "Claude Monet",
@@ -90,7 +90,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/lana.webp", name: "lana del rey",
+      file: "lana.webp", name: "lana del rey",
       width: 285, height: 285, placement: [391, 102, 208, -3, 2],
       source: {
         title: "Born to Die",
@@ -98,7 +98,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/bmth.webp", name: "bring me the horizon",
+      file: "bmth.webp", name: "bring me the horizon",
       width: 285, height: 285, placement: [82, 265, 171, 4, 4],
       source: {
         title: "Sempiternal",
@@ -106,11 +106,11 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/roses.webp", name: "the roses behind memorial church",
+      file: "roses.webp", name: "the roses behind memorial church",
       width: 250, height: 333, placement: [247, 276, 181, -3, 2],
     },
     {
-      src: "/about/favorites/peep.webp", name: "lil peep",
+      file: "peep.webp", name: "lil peep",
       width: 368, height: 368, placement: [413, 244, 168, -5, 6],
       source: {
         title: "Gym Class",
@@ -118,7 +118,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/adrianne.webp", name: "adrianne lenker",
+      file: "adrianne.webp", name: "adrianne lenker",
       width: 285, height: 285, placement: [90, 415, 176, -3, 7],
       source: {
         title: "songs",
@@ -126,7 +126,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/cigarettes.webp", name: "cigarettes after sex",
+      file: "cigarettes.webp", name: "cigarettes after sex",
       width: 285, height: 285, placement: [255, 424, 156, 5, 5],
       source: {
         title: "Cigarettes After Sex",
@@ -134,7 +134,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/eva01.avif", name: "Rei Ayanami · Neon Genesis Evangelion",
+      file: "eva01.avif", name: "Rei Ayanami · Neon Genesis Evangelion",
       width: 330, height: 475, placement: [410, 398, 147, 4, 4],
       source: {
         title: "Opening credits · 1995",
@@ -144,11 +144,11 @@ export const sheets: Favorite[][] = [
   ],
   [
     {
-      src: "/about/favorites/park.webp", name: "golden gate park",
+      file: "park.webp", name: "golden gate park",
       width: 338, height: 450, placement: [80, 92, 153, 3, 2],
     },
     {
-      src: "/about/favorites/dipsea.webp", name: "dipsea trail",
+      file: "dipsea.webp", name: "dipsea trail",
       width: 450, height: 170, placement: [321, 66, 360, -4, 4],
       source: {
         title: "Stinson Beach from Dipsea Trail",
@@ -157,7 +157,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/noah.webp", name: "noah kahan",
+      file: "noah.webp", name: "noah kahan",
       width: 285, height: 285, placement: [83, 232, 150, -5, 4],
       source: {
         title: "Stick Season",
@@ -165,7 +165,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/sargent.webp", name: "john singer sargent",
+      file: "sargent.webp", name: "john singer sargent",
       width: 379, height: 450, placement: [258, 242, 211, 2, 3],
       source: {
         title: "Carnation, Lily, Lily, Rose",
@@ -173,7 +173,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/nighttapes.webp", name: "night tapes",
+      file: "nighttapes.webp", name: "night tapes",
       width: 285, height: 285, placement: [432, 186, 138, 6, 5],
       source: {
         title: "portals//polarities",
@@ -181,7 +181,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/jojo.avif", name: "jojo's bizarre adventure",
+      file: "jojo.avif", name: "jojo's bizarre adventure",
       width: 316, height: 447, placement: [430, 330, 134, -4, 6],
       source: {
         title: "Hirohiko Araki · Jolyne and Jotaro, Akamaru Jump, 2000",
@@ -189,11 +189,11 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/studio.webp", name: "mcmurtry painting studio",
+      file: "studio.webp", name: "mcmurtry painting studio",
       width: 360, height: 480, placement: [81, 399, 153, 3, 5],
     },
     {
-      src: "/about/favorites/boniver.webp", name: "bon iver",
+      file: "boniver.webp", name: "bon iver",
       width: 285, height: 285, placement: [211, 430, 145, -5, 4],
       source: {
         title: "Bon Iver, Bon Iver",
@@ -201,7 +201,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/polyphia.webp", name: "polyphia",
+      file: "polyphia.webp", name: "polyphia",
       width: 285, height: 285, placement: [337, 434, 130, 4, 6],
       source: {
         title: "Remember That You Will Die",
@@ -209,7 +209,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/suicideboys.webp", name: "$uicideboy$",
+      file: "suicideboys.webp", name: "$uicideboy$",
       width: 368, height: 368, placement: [445, 449, 111, 3, 5],
       source: {
         title: "Runnin' Thru the 7th with My Woadies",
@@ -219,7 +219,7 @@ export const sheets: Favorite[][] = [
   ],
   [
     {
-      src: "/about/favorites/rainbow.webp", name: "rainbow kitten surprise",
+      file: "rainbow.webp", name: "rainbow kitten surprise",
       width: 285, height: 285, placement: [86, 88, 180, -4, 4],
       source: {
         title: "How To: Friend, Love, Freefall",
@@ -227,7 +227,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/klimt.webp", name: "death and life",
+      file: "klimt.webp", name: "death and life",
       width: 450, height: 396, placement: [255, 88, 211, 3, 3],
       source: {
         title: "Gustav Klimt",
@@ -235,7 +235,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/deftones.webp", name: "deftones",
+      file: "deftones.webp", name: "deftones",
       width: 365, height: 365, placement: [420, 81, 166, 4, 5],
       source: {
         title: "Around the Fur",
@@ -243,7 +243,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/denis.webp", name: "denis sarazhin",
+      file: "denis.webp", name: "denis sarazhin",
       width: 495, height: 495, placement: [94, 257, 195, 3, 5],
       source: {
         title: "All in One Shirt · Arcadia Contemporary",
@@ -251,19 +251,19 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/deathnote.avif", name: "L · Death Note",
+      file: "deathnote.avif", name: "L · Death Note",
       width: 364, height: 475, placement: [258, 249, 164, -4, 6],
       source: {
-        title: "Madhouse · Thumb to lips",
+        title: "Madhouse",
         url: "https://aniyuki.com/l-lawliet-images/",
       },
     },
     {
-      src: "/about/favorites/bakery.webp", name: "devil’s teeth breakfast sandwich",
+      file: "bakery.webp", name: "devil’s teeth breakfast sandwich",
       width: 360, height: 480, placement: [418, 235, 166, -3, 4],
     },
     {
-      src: "/about/favorites/phantogram.webp", name: "phantogram",
+      file: "phantogram.webp", name: "phantogram",
       width: 285, height: 285, placement: [87, 423, 170, -3, 6],
       source: {
         title: "Voices",
@@ -271,7 +271,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/slipknot.webp", name: "slipknot",
+      file: "slipknot.webp", name: "slipknot",
       width: 390, height: 390, placement: [255, 421, 174, 4, 7],
       source: {
         title: "Nero Forte · We Are Not Your Kind",
@@ -279,7 +279,7 @@ export const sheets: Favorite[][] = [
       },
     },
     {
-      src: "/about/favorites/rodin.webp", name: "rodin statue garden",
+      file: "rodin.webp", name: "rodin statue garden",
       width: 250, height: 333, placement: [423, 399, 158, 3, 6],
     },
   ],

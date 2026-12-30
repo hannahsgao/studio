@@ -4,7 +4,7 @@ import "./favorites.css";
 
 export const metadata = {
   title: "hannah gao ✶ | favorites",
-  description: "A few of Hannah Gao’s favorite places, records, and works of art.",
+  description: "Hannah Gao’s favorite music, art, and places.",
 };
 
 export default function FavoritesPage() {
