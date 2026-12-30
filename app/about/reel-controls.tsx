@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
 const icons = {
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -25,14 +25,18 @@ function clock(seconds: number) {
   return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
 }
 
-export function SeekBar({ player }: { player: RefObject<HTMLVideoElement | null> }) {
+export function SeekBar({ player, onScrub }: {
+  player: RefObject<HTMLVideoElement | null>;
+  onScrub: (active: boolean) => void;
+}) {
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const dragging = useRef(false);
 
   useEffect(() => {
     const video = player.current!;
     const sync = () => {
-      setTime(video.currentTime);
+      if (!dragging.current) setTime(video.currentTime);
       setDuration(Number.isFinite(video.duration) ? video.duration : 0);
     };
     sync();
@@ -44,14 +48,31 @@ export function SeekBar({ player }: { player: RefObject<HTMLVideoElement | null>
     };
   }, [player]);
 
+  // Preview the destination locally while dragging. Seeking on every input
+  // cancels the previous range download and can starve playback on mobile.
+  function finish(value: number) {
+    if (!dragging.current) return;
+    dragging.current = false;
+    if (player.current && duration) player.current.currentTime = value;
+    onScrub(false);
+  }
+
   return (
     <div className="reel-timeline">
       <input type="range" aria-label="Seek" min={0} max={duration || 1} step={0.05} value={time}
         aria-valuetext={`${clock(time)} of ${clock(Math.round(duration))}`}
         style={{ "--progress": (duration ? time / duration * 100 : 0) + "%" } as CSSProperties}
+        onPointerDown={event => {
+          if (!event.isPrimary || event.button !== 0 || !duration) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragging.current = true;
+          onScrub(true);
+        }}
+        onPointerUp={event => finish(event.currentTarget.valueAsNumber)}
+        onLostPointerCapture={event => finish(event.currentTarget.valueAsNumber)}
         onChange={event => {
           const value = event.currentTarget.valueAsNumber;
-          if (player.current && duration) player.current.currentTime = value;
+          if (!dragging.current && player.current && duration) player.current.currentTime = value;
           setTime(value);
         }} />
       <span aria-hidden="true" style={{ visibility: duration ? "visible" : "hidden" }}>

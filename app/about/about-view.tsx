@@ -13,11 +13,13 @@ export function AboutView({ children }: { children: ReactNode }) {
   const [view, setView] = useState<View | null>(null);
   const watching = view?.watching ?? false;
   const toggle = useRef<HTMLButtonElement>(null);
-  const readingPosition = useRef(0);
+  const readingPosition = useRef<number | null>(null);
 
   useEffect(() => {
     function syncLocation() {
       const index = reels.findIndex(reel => "#" + reel.id === location.hash);
+      // Hiding the long About page clamps scrollY before layout effects run.
+      if (index !== -1) readingPosition.current ??= window.scrollY;
       setView(previous => {
         if (index !== -1) return { index, watching: true };
         return previous?.watching ? { ...previous, watching: false } : previous;
@@ -29,8 +31,11 @@ export function AboutView({ children }: { children: ReactNode }) {
   }, []);
 
   useLayoutEffect(() => {
-    if (!watching) return;
-    readingPosition.current = window.scrollY;
+    if (!watching) {
+      if (readingPosition.current !== null) window.scrollTo(0, readingPosition.current);
+      readingPosition.current = null;
+      return;
+    }
     window.scrollTo(0, 0);
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
@@ -40,10 +45,6 @@ export function AboutView({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [watching]);
-
-  useLayoutEffect(() => {
-    if (view && !view.watching) window.scrollTo(0, readingPosition.current);
-  }, [view]);
 
   // Switching modes creates a history entry. Swiping within the feed doesn't.
   const select = useCallback((index: number) => {

@@ -7,6 +7,7 @@ import { ReelIcon, SeekBar } from "./reel-controls";
 import { posterPath, reels, videoPath, type Reel } from "./reels";
 
 const wrap = (n: number) => (n + reels.length) % reels.length;
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)");
 
 function ReelTitle({ item, active, onFollow }: { item: Reel; active: boolean; onFollow: () => void }) {
   function linked(text: string) {
@@ -41,7 +42,9 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
   const [leaving, setLeaving] = useState<string>();
   const [drag, setDrag] = useState(0);
   const [muted, setMuted] = useState(true);
-  const [paused, setPaused] = useState(false);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [paused, setPaused] = useState(() => reduceMotion().matches);
+  const [playbackIndex, setPlaybackIndex] = useState(index);
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState(false);
   const [browsing, setBrowsing] = useState(false);
@@ -50,6 +53,16 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const gesture = useRef<{ id: number; start: number; time: number; link: boolean } | null>(null);
   const reel = reels[index];
+
+  // A history entry or a shared fragment can switch videos without select().
+  // Reset before playback effects run, retaining a manual pause on re-entry.
+  if (playbackIndex !== index) {
+    setPlaybackIndex(index);
+    setScrubbing(false);
+    setWaiting(false);
+    setPaused(reduceMotion().matches);
+    setError(false);
+  }
 
   const select = useCallback((n: number) => {
     const next = wrap(n);
@@ -63,9 +76,6 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
     onSelect(next);
     setDrag(0);
     gesture.current = null;
-    setWaiting(false);
-    setPaused(false);
-    setError(false);
   }, [onSelect]);
 
   useEffect(() => {
@@ -77,16 +87,21 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
 
   useEffect(() => {
     function visibility() { setHidden(document.hidden); }
+    const motion = reduceMotion();
+    function preference() { if (motion.matches) setPaused(true); }
     visibility();
     setReady(true);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) setPaused(true);
+    motion.addEventListener("change", preference);
     document.addEventListener("visibilitychange", visibility);
-    return () => document.removeEventListener("visibilitychange", visibility);
+    return () => {
+      motion.removeEventListener("change", preference);
+      document.removeEventListener("visibilitychange", visibility);
+    };
   }, []);
 
   useEffect(() => {
     const el = player.current!;
-    if (!watching || !ready || paused || browsing || hidden || error) {
+    if (!watching || !ready || paused || scrubbing || browsing || hidden || error) {
       el.pause();
       return;
     }
@@ -118,7 +133,7 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
       el.removeEventListener("error", recover);
       el.removeEventListener("stalled", recover);
     };
-  }, [watching, ready, index, muted, hidden, paused, browsing, error]);
+  }, [watching, ready, index, muted, hidden, paused, scrubbing, browsing, error]);
 
   useEffect(() => {
     const grid = dialog.current!;
@@ -219,7 +234,8 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
               <div key={item.id} className="reel-frame" data-id={item.id} data-framing={item.framing} aria-hidden={!active}
                 style={{ transform: `translate3d(0,calc(${100 * offset}% + ${drag}px),0)`, transition: drag || browsing ? "none" : undefined }}>
                 {active || item.id === leaving ? (
-                  <video ref={active ? player : null} data-reel={item.id} playsInline preload={ready ? "auto" : "none"}
+                  <video ref={active ? player : null} data-reel={item.id} playsInline
+                    preload={!ready || !watching ? "none" : paused ? "metadata" : "auto"}
                     aria-label={item.name}
                     src={videoPath(item)} poster={posterPath(item)} muted={!active || muted}
                     onWaiting={() => { if (active) setWaiting(true); }}
@@ -257,7 +273,7 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
               <ReelIcon name={muted ? "muted" : "sound"} />
             </button>
           </div>
-          <SeekBar key={reel.id} player={player} />
+          <SeekBar key={reel.id} player={player} onScrub={setScrubbing} />
           <span className="visually-hidden" role="status">
             {index + 1} of {reels.length}. {reel.name}. {reel.caption}
           </span>

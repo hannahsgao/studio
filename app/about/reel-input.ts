@@ -22,6 +22,11 @@ export function createReelWheel() {
     if (idle) spent = 0;
     if (idle || Math.sign(prior) !== direction) travel = rises = 0;
 
+    // Equal, coarse mouse-wheel notches can continue at a steady pace with
+    // no idle gap. A trackpad's shrinking momentum must still be ignored.
+    const notches = (deltaMode !== 0 || size >= 32) && size === Math.abs(prior);
+    if (spent === direction && notches && timeStamp - lastStep >= 420) spent = 0;
+
     if (spent === direction) {
       // A deliberate second flick can overtake the tail. Require a fresh
       // acceleration from low speed, not a single stray large delta.

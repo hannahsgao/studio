@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
 import {
   ABOUT_PHOTO, GAP_INCHES, GRID_ONLY, GRID_SECTIONS, GRID_WORKS, SALON_GAP_INCHES, SECTIONS, STOOL_INCHES, WALL_WORKS,
   pixelsPerInch, wallSize,
 } from "../app/artworks.ts";
+import { reelResponse } from "../worker/reel-range.ts";
+import { createReelWheel } from "../app/about/reel-input.ts";
 import { reels, videoPath, posterPath } from "../app/about/reels.ts";
 import { createWheelNavigation } from "../app/gallery-input.ts";
 import { restoreTheme, themePreference } from "../app/theme.ts";
@@ -71,6 +73,85 @@ test("every reel has a distinct link, playable asset and cover", () => {
   for (const reel of reels) {
     assert.ok(publicFile(videoPath(reel)), reel.id);
     assert.ok(publicFile(posterPath(reel)), reel.id);
+  }
+});
+
+test("a steady mouse wheel keeps advancing reels without a trackpad tail skipping any", () => {
+  const turn = createReelWheel();
+  const wheel = (deltaY, timeStamp, deltaMode = 0) => turn({ deltaY, timeStamp, deltaMode });
+  assert.deepEqual(Array.from({ length: 11 }, (_, i) => wheel(100, i * 90)),
+    [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  assert.equal(wheel(-40, 925), -1);
+  const tail = [55, 72, 65, 49, 44, 39, 36, 18, 8, 5, 3, 1];
+  assert.deepEqual(tail.map((y, i) => wheel(y, 1200 + 80 * i)).filter(Boolean), [1]);
+  assert.equal(wheel(3, 2350, 1), 1);
+  assert.equal(wheel(1, 2700, 2), 1);
+});
+
+test("each built video serves a two-byte probe without fetching the entire body", async () => {
+  const { default: worker } = await import("../dist/server/index.js");
+  for (const item of reels) {
+    const path = videoPath(item);
+    const size = statSync(new URL("../public" + path, import.meta.url)).size;
+    let cancelled = false;
+    const response = await worker.fetch(new Request("https://hannahgao.studio" + path, {
+      headers: { Range: "bytes=0-1" },
+    }), { ASSETS: { fetch: () => new Response(new ReadableStream({
+      start(controller) { controller.enqueue(new Uint8Array([0, 1, 2, 3])); },
+      cancel() { cancelled = true; },
+    }), { headers: { "Content-Type": "video/mp4" } }) } });
+    assert.equal(response.status, 206, item.id);
+    assert.equal(response.headers.get("content-range"), "bytes 0-1/" + size);
+    assert.equal(response.headers.get("accept-ranges"), "bytes");
+    assert.equal(response.headers.get("content-length"), "2");
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), new Uint8Array([0, 1]));
+    assert.ok(cancelled);
+  }
+});
+
+test("abandoning a seek cancels the asset read even before the requested position", async () => {
+  let stopped = false;
+  const response = reelResponse(
+    new Request("https://hannahgao.studio/reels/test.mp4", { headers: { Range: "bytes=50-" } }),
+    new Response(new ReadableStream({
+      start(controller) { controller.enqueue(new Uint8Array(5)); },
+      cancel() { stopped = true; },
+    })), 100,
+  );
+  const reader = response.body.getReader();
+  const pending = reader.read();
+  await reader.cancel();
+  assert.ok((await pending).done);
+  assert.ok(stopped);
+});
+
+test("a reel seek slices across chunks and handles suffixes, bounds and stale validators", async () => {
+  const clip = "0123456789";
+  const read = (range, validator) => {
+    const request = new Request("https://hannahgao.studio/reels/test.mp4", {
+      headers: { Range: "bytes=" + range, ...(validator ? { "If-Range": validator } : {}) },
+    });
+    const chunks = new ReadableStream({
+      start(controller) {
+        for (let i = 0; i < clip.length; i += 3) controller.enqueue(new TextEncoder().encode(clip.slice(i, i + 3)));
+        controller.close();
+      },
+    });
+    return reelResponse(request, new Response(chunks, { headers: { ETag: '"v1"' } }), clip.length);
+  };
+  for (const [range, expected] of [["2-7", "234567"], ["5-", "56789"], ["-3", "789"], ["8-16", "89"], ["0-", clip]]) {
+    const response = read(range, '"v1"');
+    assert.equal(response.status, 206);
+    assert.equal(await response.text(), expected);
+  }
+  for (const range of ["10-", "5-1", "-0"]) {
+    const response = read(range);
+    assert.equal(response.status, 416);
+    assert.equal(response.headers.get("content-range"), "bytes */10");
+  }
+  for (const response of [read("0-1", '"v0"'), read("0-1,5-6")]) {
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), clip);
   }
 });
 
