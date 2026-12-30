@@ -4,7 +4,7 @@ import { ThemeToggle } from "./theme-toggle";
 type SiteHeaderProps = {
   // Omitted on pages outside the menu, such as the 404.
   currentPage?: "gallery" | "about" | "blog" | "sketchbooks";
-  galleryControl?: ReactNode;
+  viewControl?: ReactNode;
   isInert?: boolean;
 };
 
@@ -17,7 +17,7 @@ const pages = [
 
 export function SiteHeader({
   currentPage,
-  galleryControl,
+  viewControl,
   isInert = false,
 }: SiteHeaderProps) {
   return (
@@ -49,8 +49,8 @@ export function SiteHeader({
           </a>
         ))}
       </nav>
-      {galleryControl && (
-        <div className="site-view-control">{galleryControl}</div>
+      {viewControl && (
+        <div className="site-view-control">{viewControl}</div>
       )}
       <ThemeToggle />
     </header>

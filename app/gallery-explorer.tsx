@@ -293,7 +293,7 @@ export function GalleryExplorer() {
       <SiteHeader
         currentPage="gallery"
         isInert={focused !== null}
-        galleryControl={
+        viewControl={
           <button
             ref={toggle}
             className="gallery-mode-toggle"

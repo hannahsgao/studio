@@ -1,5 +1,5 @@
 import { ABOUT_PHOTO } from "../artworks";
-import { SiteHeader } from "../site-header";
+import { AboutView } from "./about-view";
 import { links } from "./links";
 import { PhotoPreviews, PhotoRow } from "./photo-previews";
 import { StickerNote } from "./sticker-note";
@@ -15,8 +15,7 @@ export const metadata = {
 
 export default function AboutPage() {
   return (
-    <>
-      <SiteHeader currentPage="about" />
+    <AboutView>
       <main className="about-page">
         <div className="about-content">
           <figure className="about-hero">
@@ -90,6 +89,6 @@ export default function AboutPage() {
         </div>
       </main>
       <StickerNote />
-    </>
+    </AboutView>
   );
 }

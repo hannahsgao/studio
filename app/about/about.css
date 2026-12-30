@@ -107,3 +107,60 @@
   #note { animation: about-fade .09s ease-out; }
   @keyframes about-fade { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* Use the same spot as the gallery view control, also on phones. */
+.site-header--about .site-view-control {
+  display: flex;
+  margin-left: auto;
+  margin-right: clamp(7px, 1.1vw, 16px);
+  pointer-events: auto;
+}
+
+.doomscroll-toggle {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  gap: 9px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.doomscroll-toggle span {
+  box-sizing: border-box;
+  width: 30px;
+  height: 17px;
+  padding: 2px;
+  border: 1px solid currentColor;
+  border-radius: 20px;
+}
+
+.doomscroll-toggle span::before {
+  content: "";
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.doomscroll-toggle[aria-checked="true"] span { background: var(--ink); }
+.doomscroll-toggle[aria-checked="true"] span::before {
+  transform: translateX(13px);
+  background: var(--paper);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .doomscroll-toggle span, .doomscroll-toggle span::before {
+    transition: background-color .18s ease, transform .21s var(--ease-out);
+  }
+}
+
+@media (max-width: 355px) {
+  .site-header--about .signature-slot { width: clamp(103px, 100vw - 217px, 136px); }
+  .site-header--about .site-view-control { margin-right: 5px; }
+}

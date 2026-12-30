@@ -5,6 +5,7 @@ import {
   ABOUT_PHOTO, GAP_INCHES, GRID_ONLY, GRID_SECTIONS, GRID_WORKS, SALON_GAP_INCHES, SECTIONS, STOOL_INCHES, WALL_WORKS,
   pixelsPerInch, wallSize,
 } from "../app/artworks.ts";
+import { reels, videoPath, posterPath } from "../app/about/reels.ts";
 import { createWheelNavigation } from "../app/gallery-input.ts";
 import { restoreTheme, themePreference } from "../app/theme.ts";
 import { runInNewContext } from "node:vm";
@@ -43,6 +44,8 @@ function assertNavigation(html, current) {
     ["sketchbooks", "/sketchbooks", "sketchbooks"], ["blog", "/blog", "writing"],
   ].map(([id, href, label]) => ({ href, label, current: id === current ? "page" : undefined })));
   const toggle = /<div class="site-view-control"><button[^>]*class="gallery-mode-toggle"[^>]*>grid<\/button><\/div>/;
+  const doomscroll = /<button[^>]+class="doomscroll-toggle"[^>]*role="switch"[^>]*aria-checked="false"[^>]*>doomscroll/;
+  assert.equal(doomscroll.test(html), current === "about", "doomscroll starts off on About only");
   assert.equal(toggle.test(html), current === "gallery", "only the gallery has the grid switch");
   assert.equal(html.match(/<button[^>]+aria-label="Switch to dark mode"/g)?.length, 1);
 }
@@ -62,6 +65,15 @@ test("the site starts light and restores only a saved dark preference before ren
   }
 });
 
+test("every reel has a distinct link, playable asset and cover", () => {
+  assert.ok(reels.length > 0);
+  assert.equal(new Set(reels.map(reel => reel.id)).size, reels.length);
+  for (const reel of reels) {
+    assert.ok(publicFile(videoPath(reel)), reel.id);
+    assert.ok(publicFile(posterPath(reel)), reel.id);
+  }
+});
+
 test("the front door is the about page, also at /about", async () => {
   for (const path of ["/", "/about"]) {
     const html = (await page(path)).replace(/<!--.*?-->/gs, "");
@@ -75,6 +87,7 @@ test("the front door is the about page, also at /about", async () => {
     assert.doesNotMatch(html, /class="choose"|data-version=|href="[^"]*\/lists\b|artists i listen to/i);
     assert.doesNotMatch(html, /class="gallery gallery--/);
     assertNavigation(html, "about");
+    assert.doesNotMatch(html, /<video\b|<link[^>]*href="\/reels\//, "visiting About does not preload the feed");
 
     const main = html.match(/<main\b[^>]*>(.*?)<\/main>/s)[1];
     const plain = (markup) => markup.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'").replace(/\s+/g, " ").trim();
@@ -111,7 +124,7 @@ test("the front door is the about page, also at /about", async () => {
     assert.match(play, /<li>competing in trap shooting<\/li>/);
     assert.doesNotMatch(play, /<details|<summary|sub-junior/);
     assert.deepEqual([...main.matchAll(/<a\b([^>]*)>(.*?)<\/a>/gs)].map(([, tag, text]) => [plain(text), attribute(tag, "href")]), [
-      ["interviewed sam altman", "https://www.youtube.com/watch?v=FjlymGBt-vY"],
+      ["interviewed sam altman", "https://www.youtube.com/watch?v=FjlymGBt-vY&amp;t=2257s"],
       ["Poke", "https://poke.com/"],
       ["art", "/gallery"],
       ["tiktok", "https://www.tiktok.com/@yurtyobain"],

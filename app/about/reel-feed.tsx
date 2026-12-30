@@ -1,0 +1,292 @@
+"use client";
+
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
+import { createReelWheel } from "./reel-input";
+import { links } from "./links";
+import { ReelIcon, SeekBar } from "./reel-controls";
+import { posterPath, reels, videoPath, type Reel } from "./reels";
+
+const wrap = (n: number) => (n + reels.length) % reels.length;
+
+function ReelTitle({ item, active, onFollow }: { item: Reel; active: boolean; onFollow: () => void }) {
+  function linked(text: string) {
+    const { link } = item;
+    if (!active || !link) return text;
+    const phrase = link.phrase ?? item.name;
+    const start = text.indexOf(phrase);
+    if (start < 0) return text;
+    return <>
+      {text.slice(0, start)}
+      <a href={links[link.to]} target="_blank" rel="noopener noreferrer" draggable={false} onClick={onFollow}>{phrase}</a>
+      {text.slice(start + phrase.length)}
+    </>;
+  }
+  return (
+    <div className="reel-title">
+      <h2>{linked(item.name)}</h2>
+      <p>{linked(item.caption)}</p>
+    </div>
+  );
+}
+
+type ReelFeedProps = {
+  index: number;
+  watching: boolean;
+  onSelect: (index: number) => void;
+};
+
+export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
+  const [ready, setReady] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [leaving, setLeaving] = useState<string>();
+  const [drag, setDrag] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [error, setError] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
+  const autoAdvanced = useRef(-Infinity);
+  const player = useRef<HTMLVideoElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const gesture = useRef<{ id: number; start: number; time: number; link: boolean } | null>(null);
+  const reel = reels[index];
+
+  const select = useCallback((n: number) => {
+    const next = wrap(n);
+    const video = player.current;
+    if (video && video.dataset.reel !== reels[next].id) {
+      // Slide out the frame the viewer was watching. Replacing it with its
+      // poster immediately looks like a second cut during the swipe.
+      video.pause();
+      setLeaving(!dialog.current?.open && video.readyState >= 2 ? video.dataset.reel : undefined);
+    }
+    onSelect(next);
+    setDrag(0);
+    gesture.current = null;
+    setWaiting(false);
+    setPaused(false);
+    setError(false);
+  }, [onSelect]);
+
+  useEffect(() => {
+    if (!leaving) return;
+    // Also release the outgoing video when transitions are disabled or interrupted.
+    const timer = window.setTimeout(() => setLeaving(undefined), 300);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  useEffect(() => {
+    function visibility() { setHidden(document.hidden); }
+    visibility();
+    setReady(true);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) setPaused(true);
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, []);
+
+  useEffect(() => {
+    const el = player.current!;
+    if (!watching || !ready || paused || browsing || hidden || error) {
+      el.pause();
+      return;
+    }
+    let current = true;
+    let retried = false;
+    function start() {
+      const retry = retried;
+      el.play().catch(reason => {
+        if (!current || retry !== retried) return;
+        if (reason.name === "NotAllowedError" && !el.muted) setMuted(true);
+        else if (el.error || reason.name === "AbortError") recover();
+        else setPaused(true);
+      });
+    }
+    function recover() {
+      // A fresh range request can stall before the first frame. Only restart
+      // once, and never rewind a clip the viewer has started watching.
+      if (!el.currentTime && el.readyState < 2 && !retried) {
+        retried = true;
+        el.load();
+        start();
+      } else if (el.error || el.paused) setError(true);
+    }
+    el.addEventListener("error", recover);
+    el.addEventListener("stalled", recover);
+    start();
+    return () => {
+      current = false;
+      el.removeEventListener("error", recover);
+      el.removeEventListener("stalled", recover);
+    };
+  }, [watching, ready, index, muted, hidden, paused, browsing, error]);
+
+  useEffect(() => {
+    const grid = dialog.current!;
+    if (!watching || !browsing) {
+      grid.close();
+      return;
+    }
+    if (!grid.open) grid.showModal();
+    grid.scrollTo(0, 0);
+  }, [watching, browsing]);
+
+  const step = useEffectEvent((direction: number) => select(index + direction));
+  useEffect(() => {
+    if (!watching) return;
+    const turn = createReelWheel();
+    function wheel(event: WheelEvent) {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const direction = turn(event);
+      // Keep tracking momentum while a dialog scrolls, so closing it
+      // doesn't pass the rest of that gesture to the feed.
+      if (dialog.current?.open || gesture.current) return;
+      event.preventDefault();
+      if (direction && performance.now() - autoAdvanced.current > 240) step(direction);
+    }
+    function key(event: KeyboardEvent) {
+      if (dialog.current?.open || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement;
+      if (target.tagName === "INPUT") return;
+      switch (event.key) {
+        case "ArrowDown": case "PageDown": step(1); break;
+        case "ArrowUp": case "PageUp": step(-1); break;
+        case " ":
+          if (target.closest("button,a")) return;
+          setPaused(p => !p); break;
+        case "m": case "M": setMuted(m => !m); break;
+        default: return;
+      }
+      event.preventDefault();
+    }
+    window.addEventListener("wheel", wheel, { passive: false });
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("wheel", wheel);
+      window.removeEventListener("keydown", key);
+    };
+  }, [watching]);
+
+  function press(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    const target = (event.target as Element).closest(".reel-touch, .reel-title a");
+    if (!target) return;
+    const link = target.tagName === "A";
+    if (!link) event.currentTarget.setPointerCapture(event.pointerId);
+    gesture.current = { id: event.pointerId, start: event.clientY, time: event.timeStamp, link };
+  }
+
+  function move(event: PointerEvent<HTMLDivElement>) {
+    const from = gesture.current;
+    if (!from || from.id !== event.pointerId) return;
+    const dy = event.clientY - from.start;
+    const screen = event.currentTarget;
+    // Let a tap follow the link, but take over a swipe that started on it.
+    if (from.link && Math.abs(dy) >= 9) screen.setPointerCapture(event.pointerId);
+    setDrag(Math.max(-screen.clientHeight, Math.min(screen.clientHeight, dy)));
+  }
+
+  function release(event: PointerEvent<HTMLDivElement>) {
+    const from = gesture.current;
+    if (!from || from.id !== event.pointerId) return;
+    const dy = event.clientY - from.start;
+    gesture.current = null;
+    setDrag(0);
+    if (Math.abs(dy) > 58 || (Math.abs(dy) > 16 && event.timeStamp - from.time < 240)) {
+      select(index - Math.sign(dy));
+    } else if (!from.link && Math.abs(dy) < 9) {
+      toggle();
+    }
+  }
+
+  function toggle() {
+    if (error) {
+      player.current?.load();
+      setError(false);
+      setPaused(false);
+    } else setPaused(p => !p);
+  }
+
+  return (
+    <main className="reel-feed" hidden={!watching} aria-label="Hannah Gao’s video portfolio">
+      <div className="reel-stage">
+        <div className="reel-screen" data-paused={paused || undefined}
+          onPointerDown={press} onPointerMove={move} onPointerUp={release}
+          onPointerCancel={() => { gesture.current = null; setDrag(0); }}>
+          {[-1, 0, 1].map(offset => {
+            const item = reels[wrap(index + offset)];
+            const active = offset === 0;
+            return (
+              <div key={item.id} className="reel-frame" data-id={item.id} data-framing={item.framing} aria-hidden={!active}
+                style={{ transform: `translate3d(0,calc(${100 * offset}% + ${drag}px),0)`, transition: drag || browsing ? "none" : undefined }}>
+                {active || item.id === leaving ? (
+                  <video ref={active ? player : null} data-reel={item.id} playsInline preload={ready ? "auto" : "none"}
+                    aria-label={item.name}
+                    src={videoPath(item)} poster={posterPath(item)} muted={!active || muted}
+                    onWaiting={() => { if (active) setWaiting(true); }}
+                    onPlaying={() => { if (active) setWaiting(false); }}
+                    onEnded={event => {
+                      if (!watching || event.currentTarget !== player.current) return;
+                      if (index === reels.length - 1) {
+                        setPaused(true);
+                        return;
+                      }
+                      autoAdvanced.current = performance.now();
+                      select(index + 1);
+                    }} />
+                ) : <img src={posterPath(item)} alt="" draggable={false} fetchPriority="low" />}
+                {active && (
+                  <button className="reel-touch" aria-label={error ? "Retry" : paused ? "Play" : "Pause"}
+                    onClick={e => { if (e.detail === 0) toggle(); }}>
+                    {error ? <span className="reel-play">retry</span> :
+                      paused ? <span className="reel-play"><ReelIcon name="play" size={31} /></span> :
+                      waiting && <span className="reel-loading" aria-label="Loading video" role="status" />}
+                  </button>
+                )}
+                {/* Keep each caption on its own frame during a swipe. */}
+                {(active || drag !== 0 || item.id === leaving) && (
+                  <ReelTitle item={item} active={active} onFollow={() => setPaused(true)} />
+                )}
+              </div>
+            );
+          })}
+          <div className="reel-top">
+            <button className="reel-grid-open" onClick={() => setBrowsing(true)} aria-label="Browse all reels" aria-haspopup="dialog">
+              <ReelIcon name="grid" size={19} /> {index + 1} / {reels.length}
+            </button>
+            <button aria-label={muted ? "Unmute" : "Mute"} onClick={() => setMuted(m => !m)}>
+              <ReelIcon name={muted ? "muted" : "sound"} />
+            </button>
+          </div>
+          <SeekBar key={reel.id} player={player} />
+          <span className="visually-hidden" role="status">
+            {index + 1} of {reels.length}. {reel.name}. {reel.caption}
+          </span>
+        </div>
+        <aside className="reel-rail">
+          <button aria-label="Previous reel" onClick={() => select(index - 1)}><ReelIcon name="prev" /></button>
+          <button aria-label="Next reel" onClick={() => select(index + 1)}><ReelIcon name="next" /></button>
+        </aside>
+      </div>
+      <dialog ref={dialog} className="reel-dialog" aria-label="All reels"
+        onClose={() => setBrowsing(false)} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+        <div className="reel-dialog-bar">
+          <h2>all reels</h2>
+          <button className="reel-close" aria-label="Close" onClick={() => dialog.current?.close()}><ReelIcon name="close" /></button>
+        </div>
+        {browsing && (
+          <div className="reel-index">
+            {reels.map((item, i) => (
+              <button key={item.id} aria-current={index === i ? "true" : undefined}
+                aria-label={item.name} data-id={item.id}
+                onClick={() => { if (index !== i) select(i); setBrowsing(false); }}>
+                <img src={posterPath(item)} alt="" draggable={false} fetchPriority="low" />
+                {index === i && <ReelIcon name="current" size={18} />}
+                <span>{item.gridName ?? item.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </dialog>
+    </main>
+  );
+}
