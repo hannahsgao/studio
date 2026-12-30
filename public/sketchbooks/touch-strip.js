@@ -1,14 +1,16 @@
-// Safari owns the drag, momentum and snap. Only the thumbnail under the
-// center changes during the glide. Load the selected spread once it lands.
-export function attachFilmstrip(rail, { count, current, commit, afterHome }) {
+// Safari owns the drag, momentum and snap. Preview the latest centered
+// spread at a bounded rate, then commit the exact final thumbnail.
+export function attachFilmstrip(rail, { count, current, preview, commit, interrupt, afterHome }) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const passive = { passive: true };
-  let first, pitch, candidate, idle;
+  let first, pitch, candidate, idle, previewTimer;
   let browsing = false, touching = false, revision = 0;
 
   function cancel() {
     ++revision;
     clearTimeout(idle);
+    clearTimeout(previewTimer);
+    previewTimer = undefined;
     browsing = touching = false;
     candidate?.removeAttribute('data-nearest');
     candidate = null;
@@ -37,8 +39,7 @@ export function attachFilmstrip(rail, { count, current, commit, afterHome }) {
     afterHome(() => {
       if (revision !== ticket || link.parentElement !== rail) return;
       const number = Number(link.dataset.number);
-      if (number === current()) center(number);
-      else commit(number);
+      commit(number);
     });
   }
 
@@ -56,6 +57,7 @@ export function attachFilmstrip(rail, { count, current, commit, afterHome }) {
   }
 
   function begin() {
+    if (!browsing) interrupt();
     ++revision;
     browsing = true;
     waitForRest();
@@ -65,11 +67,12 @@ export function attachFilmstrip(rail, { count, current, commit, afterHome }) {
   // following a page turn must never feed intermediate pages back to it.
   rail.ownerDocument.addEventListener('touchstart', event => {
     if (rail.contains(event.target)) {
-      touching = true;
       begin();
+      touching = true;
+      clearTimeout(idle);
     } else if (browsing) {
       cancel();
-      center(current());
+      commit(current());
     }
   }, { capture: true, passive: true });
   function release(event) {
@@ -91,6 +94,15 @@ export function attachFilmstrip(rail, { count, current, commit, afterHome }) {
       candidate = next;
       candidate.setAttribute('data-nearest', '');
       rail.setAttribute('data-browsing', '');
+      if (!previewTimer) previewTimer = setTimeout(() => {
+        previewTimer = undefined;
+        const ticket = revision;
+        afterHome(() => {
+          if (browsing && revision === ticket && candidate?.parentElement === rail) {
+            preview(Number(candidate.dataset.number));
+          }
+        });
+      }, 95);
     }
     waitForRest();
   }, passive);
@@ -103,7 +115,10 @@ export function attachFilmstrip(rail, { count, current, commit, afterHome }) {
   });
 
   new ResizeObserver(() => {
-    cancel();
+    if (browsing) {
+      cancel();
+      commit(current());
+    }
     center(current(), false);
   }).observe(rail);
   center(current(), false);
