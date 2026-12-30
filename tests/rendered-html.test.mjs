@@ -8,6 +8,7 @@ import {
 import { reelResponse } from "../worker/reel-range.ts";
 import { createReelWheel } from "../app/about/reel-input.ts";
 import { reels, videoPath, posterPath } from "../app/about/reels.ts";
+import { sheets } from "../app/favorites/prints.ts";
 import { createWheelNavigation } from "../app/gallery-input.ts";
 import { restoreTheme, themePreference } from "../app/theme.ts";
 import { runInNewContext } from "node:vm";
@@ -216,9 +217,39 @@ test("the front door is the about page, also at /about", async () => {
       ["tiktok", "https://www.tiktok.com/@yurtyobain"],
       ["substack", "https://substack.com/@hannahgao"],
       ["hannahgaoart@gmail.com", "mailto:hannahgaoart@gmail.com"],
+      ["favorites", "/favorites"],
     ]);
+    const folder = main.match(/<a\b[^>]*href="\/favorites"[^>]*>(.*?)<\/a>/s);
+    assert.match(main, /<div[^>]*id="favorites"/);
+    assert.ok(folder && folder.index > main.indexOf('href="mailto:'));
+    const previews = [...main.matchAll(/<img\b[^>]*src="(\/about\/favorites\/[^"]+)"[^>]*>/g)];
+    assert.deepEqual(previews.map(([, src]) => src), ["sargent", "hozier", "irises"].map(id => `/about/favorites/${id}.webp`));
+    for (const [img] of previews) {
+      assert.ok(folder[1].includes(img));
+      assert.equal(attribute(img, "loading"), "lazy");
+      assert.equal(attribute(img, "alt"), "");
+    }
     assert.doesNotMatch(html, /id="link-preview"/);
     assert.equal(html.match(/id="note"/g)?.length, 1);
+  }
+});
+
+test("favorites renders the loose prints and links back to the About folder", async () => {
+  const html = await page("/favorites");
+  assertNavigation(html, undefined);
+  assert.match(html, /<a[^>]*href="\/#favorites"[^>]*>&lt;- favorites<\/a>/);
+  const prints = sheets.flat();
+  assert.equal(new Set(prints.map(print => print.src)).size, 36);
+  const images = [...html.matchAll(/<button[^>]*aria-haspopup="dialog"[^>]*>(<img\b[^>]*>)<\/button>/g)];
+  assert.equal(images.length, prints.length);
+  for (const [index, [, img]] of images.entries()) {
+    const { src, name, width, height, source } = prints[index];
+    assert.equal(attribute(img, "src"), src);
+    assert.ok(publicFile(src), src);
+    assert.equal(attribute(img, "alt").replaceAll("&#x27;", "'"), name);
+    assert.equal(Number(attribute(img, "width")), width);
+    assert.equal(Number(attribute(img, "height")), height);
+    if (source) assert.equal(new URL(source.url).protocol, "https:");
   }
 });
 
@@ -533,7 +564,7 @@ test("mouse notches and line ticks turn a spread each, queued behind the animati
 });
 
 test("every page carries the site icons", async () => {
-  for (const path of ["/", "/gallery", "/blog", "/blog/thalassophilia", "/sketchbooks"]) {
+  for (const path of ["/", "/favorites", "/gallery", "/blog", "/blog/thalassophilia", "/sketchbooks"]) {
     const icons = [...(await page(path)).matchAll(/<link\b([^>]*)>/g)]
       .map(([, tag]) => ({ rel: attribute(tag, "rel"), href: new URL(attribute(tag, "href"), "https://hannahgao.studio").pathname, sizes: attribute(tag, "sizes") }))
       .filter((icon) => icon.rel === "icon" || icon.rel === "apple-touch-icon");

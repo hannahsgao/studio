@@ -1,0 +1,84 @@
+.about-copy .favorites-folder {
+  position: relative;
+  isolation: isolate;
+  justify-self: start;
+  width: 6.15em;
+  height: 4.95em;
+  margin-inline: .25em;
+  font-size: clamp(13px, 3.7vw, 16px);
+  text-decoration: none;
+  transform: rotate(4deg);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.about-copy .favorites-folder:hover { opacity: 1; }
+.about-copy .favorites-folder:focus-visible { outline-offset: 16px; }
+
+.favorites-folder::before {
+  content: "";
+  position: absolute;
+  inset: 23% 0 0;
+  border-radius: 4px;
+  background: linear-gradient(115deg, #dcbb81, #c19d65);
+  clip-path: polygon(0 0, 37% 0, 44% 12%, 100% 12%, 100% 100%, 0 100%);
+}
+
+.favorites-folder img {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 2.78em;
+  height: 2.95em;
+  padding: 2px;
+  object-fit: cover;
+  background: #fffefa;
+  box-shadow: 0 1px 2px #2918092c, 0 3px 6px -1px #2b1b131a;
+  transform-origin: 48% 83%;
+  transform: translate(-50%, -50%) var(--rest);
+  pointer-events: none;
+}
+
+.favorites-folder img:first-child {
+  --rest: translate(-1.25em, .14em) rotate(-10deg);
+  --fan: translate(-1.7em, -.38em) rotate(-17deg);
+}
+
+.favorites-folder img:nth-child(2) {
+  --rest: translate(1.32em, .18em) rotate(10deg);
+  --fan: translate(1.76em, -.48em) rotate(16deg);
+}
+
+.favorites-folder img:nth-child(3) {
+  --rest: translateY(-.16em) rotate(-3deg);
+  --fan: translateY(-.93em) rotate(-3deg);
+}
+
+.favorites-folder span {
+  position: absolute;
+  inset: 45% 0 0;
+  display: grid;
+  place-items: center;
+  border-radius: 3px 3px 5px 5px;
+  background: linear-gradient(150deg, #fae8be, #efd5a2 64%, #e3c08a);
+  color: #5e4427;
+  font-size: .9em;
+  box-shadow: inset 0 1px #ffface, inset 0 -1px #98673238,
+    0 -1px 2px #61340c2b, 0 1px 2px #2918092c, 0 5px 10px #2b1b131a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .about-copy .favorites-folder, .favorites-folder img {
+    transition: transform 210ms var(--ease-out);
+  }
+
+  .favorites-folder:active { transform: rotate(1deg) scale(.97); }
+
+  @media (hover: hover) {
+    .about-copy .favorites-folder:is(:hover, :focus-visible) { transform: translateY(-2px); }
+    .favorites-folder:is(:hover, :focus-visible) img {
+      transform: translate(-50%, -50%) var(--fan) scale(1.16);
+    }
+  }
+}

@@ -1,0 +1,145 @@
+.favorites-content { max-width: 1000px; }
+.favorites-title { margin: 0; font: inherit; }
+
+.loose-prints {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1% 2% 3%;
+  isolation: isolate;
+}
+
+.print-sheet {
+  position: relative;
+  aspect-ratio: 1;
+}
+
+.loose-print {
+  position: absolute;
+  z-index: var(--layer);
+  padding: clamp(1px, .25vw, 2.5px);
+  border: 0;
+  background: light-dark(#fffefa, #eeeae0);
+  box-shadow: 0 1px 2px light-dark(#29180936, #0006),
+    0 4px 9px -2px light-dark(#2b1b1329, #0005);
+  transform: translate(-50%, -50%) rotate(var(--angle));
+  cursor: zoom-in;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.loose-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.loose-print:focus-visible {
+  z-index: 10;
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .loose-prints { grid-template-columns: 100%; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .loose-print:hover {
+    z-index: 10;
+    box-shadow: var(--artwork-shadow);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .loose-print { transition: transform 170ms var(--ease-out), box-shadow 170ms ease-out; }
+    .loose-print:is(:hover, :focus-visible) {
+      transform: translate(-50%, -50%) rotate(calc(var(--angle) * .4)) scale(1.05);
+    }
+  }
+}
+
+html:has(.print-viewer[open]) { overflow: hidden; }
+
+.print-viewer {
+  box-sizing: border-box;
+  width: min(100%, 740px);
+  max-width: 100%;
+  height: min(100svh, 640px);
+  max-height: 100svh;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  overscroll-behavior: contain;
+}
+
+.print-viewer[open] {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-rows: 44px 1fr 44px;
+  align-items: center;
+}
+
+.print-viewer::backdrop { background: color-mix(in srgb, var(--paper) 97%, transparent); }
+
+.print-viewer button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 24px/1 Arial, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.print-viewer button:focus-visible { outline-offset: -4px; }
+.print-close { grid-area: 1 / 3; }
+.print-prev { grid-area: 2 / 1; }
+.print-next { grid-area: 2 / 3; }
+
+.print-viewer figure {
+  grid-area: 2 / 2;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.print-viewer img {
+  display: block;
+  margin: auto;
+  width: min(100%, 420px * var(--ratio));
+  height: auto;
+  max-height: max(100px, 100svh - 190px);
+  object-fit: contain;
+  cursor: zoom-out;
+  pointer-events: auto;
+}
+
+.print-viewer figcaption {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.print-viewer a {
+  font-size: 13px;
+  color: var(--subtle);
+  text-underline-offset: 3px;
+  pointer-events: auto;
+}
+
+@media (max-width: 560px) {
+  .print-viewer { padding-inline: 8px; }
+  .print-viewer figure { grid-column: 1 / -1; margin: 0 12px; }
+  .print-prev { grid-area: 3 / 1; }
+  .print-next { grid-area: 3 / 3; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .print-viewer[open], .print-viewer[open]::backdrop { animation: fade-in 150ms ease-out; }
+}
