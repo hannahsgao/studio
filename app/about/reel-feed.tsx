@@ -49,7 +49,8 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
   const [drag, setDrag] = useState(0);
   const [muted, setMuted] = useState(savedMutePreference);
   const [needsSoundGesture, setNeedsSoundGesture] = useState(false);
-  const [warmIndex, setWarmIndex] = useState<number | null>(null);
+  const [sourceOverride, setSourceOverride] = useState<{ index: number; url: string }>();
+  const warm = useRef<{ index: number; controller: AbortController; url?: string } | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
   const [paused, setPaused] = useState(() => reduceMotion().matches);
   const [playbackIndex, setPlaybackIndex] = useState(index);
@@ -69,8 +70,8 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
   if (playbackIndex !== index) {
     setPlaybackIndex(index);
     setScrubbing(false);
-    setWaiting(false);
-    setWarmIndex(null);
+    setWaiting(true);
+    if (sourceOverride?.index !== index) setSourceOverride(undefined);
     setPaused(reduceMotion().matches);
     setError(false);
   }
@@ -88,6 +89,11 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
         setLeaving(video.dataset.reel);
       } else setLeaving(undefined);
     }
+    const cached = warm.current;
+    if (cached?.index === next && cached.url) {
+      setSourceOverride({ index: next, url: cached.url });
+      warm.current = null; // Ownership transfers to the active player.
+    } else if (next !== index) setSourceOverride(undefined);
     onSelect(next);
     setDrag(0);
     gesture.current = null;
@@ -134,6 +140,38 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
     };
   }, []);
 
+  // Preload at most one complete upcoming clip, and only when the current
+  // clip has buffered to its end. Never compete with active playback.
+  useEffect(() => () => {
+    const pending = warm.current;
+    warm.current = null;
+    pending?.controller.abort();
+    if (pending?.url) URL.revokeObjectURL(pending.url);
+  }, [index, watching, hidden, browsing]);
+
+  useEffect(() => {
+    const url = sourceOverride?.url;
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [sourceOverride?.url]);
+
+  function warmNext(el: HTMLVideoElement) {
+    if (!watching || hidden || browsing || paused || el.paused || warm.current ||
+        index === reels.length - 1 || !Number.isFinite(el.duration) || !el.buffered.length ||
+        el.buffered.end(el.buffered.length - 1) < el.duration - .1 ||
+        (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const pending = { index: index + 1, controller: new AbortController(), url: undefined as string | undefined };
+    warm.current = pending;
+    fetch(videoPath(reels[pending.index]), { signal: pending.controller.signal, cache: "force-cache" })
+      .then(response => {
+        if (response.status !== 200) throw new Error("Reel prefetch failed");
+        return response.blob();
+      })
+      .then(blob => {
+        if (warm.current === pending && blob.size) pending.url = URL.createObjectURL(blob);
+      })
+      .catch(() => { if (warm.current === pending) warm.current = null; });
+  }
+
   useEffect(() => {
     const video = player.current;
     if (!video) return;
@@ -153,7 +191,9 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
         if (reason.name === "NotAllowedError" && !el.muted) {
           // Keep autoplay alive without overwriting the preference. Until
           // a viewer gesture unlocks sound, all reels use muted playback.
+          el.muted = true;
           setNeedsSoundGesture(true);
+          start();
         } else if (reason.name === "NotAllowedError") setPaused(true);
         else if (el.error) recover();
         else if (reason.name !== "AbortError") setPaused(true);
@@ -162,20 +202,27 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
     function recover() {
       // Retry a failed initial request once, but don't rewind a clip the
       // viewer has started watching. Normal buffering needs no reload.
+      if (sourceOverride?.index === index && el.error) {
+        setSourceOverride(undefined);
+        return;
+      }
       if (!el.currentTime && el.readyState < 2 && !retried) {
         retried = true;
         el.load();
         start();
       } else if (el.error || el.paused) setError(true);
     }
+    function resumeWhenReady() { if (current && el.paused) start(); }
     el.addEventListener("error", recover);
+    el.addEventListener("canplay", resumeWhenReady);
     start();
     return () => {
       current = false;
       el.removeEventListener("error", recover);
+      el.removeEventListener("canplay", resumeWhenReady);
       if (player.current !== el) el.pause();
     };
-  }, [watching, ready, index, muted, hidden, paused, needsSoundGesture, scrubbing, browsing, error]);
+  }, [watching, ready, index, muted, hidden, paused, needsSoundGesture, scrubbing, browsing, error, sourceOverride]);
 
   useEffect(() => {
     const grid = dialog.current!;
@@ -301,19 +348,20 @@ export function ReelFeed({ index, watching, onSelect }: ReelFeedProps) {
           {[-1, 0, 1].map(offset => {
             const item = reels[wrap(index + offset)];
             const active = offset === 0;
-            // Warm only the next reel, once the current one is playing.
-            // The active player stays mounted across source changes.
-            const warming = offset === 1 && watching && !hidden && !browsing && warmIndex === index;
+            // One persistent video element preserves browser sound permission.
+            // Adjacent frames are lightweight posters, not competing players.
             return (
               <div key={active ? "active" : item.id} ref={active ? activeFrame : null} className="reel-frame" data-id={item.id} data-framing={item.framing} aria-hidden={!active}
                 style={{ transform: `translate3d(0,calc(${100 * offset}% + ${drag}px),0)`, transition: drag || browsing ? "none" : undefined }}>
-                {active || warming ? (
+                {active ? (
                   <video ref={active ? player : null} data-reel={item.id} playsInline
-                    preload={!ready || !watching || hidden ? "none" : !active || paused ? "metadata" : "auto"}
+                    preload={!ready || !watching || hidden ? "none" : paused ? "metadata" : "auto"}
                     aria-label={item.name}
-                    src={videoPath(item)} poster={posterPath(item)} muted={!active || muted || needsSoundGesture}
-                    onWaiting={() => { if (active) setWaiting(true); }}
-                    onPlaying={() => { if (active) { setWaiting(false); setWarmIndex(index); } }}
+                    src={sourceOverride?.index === index ? sourceOverride.url : videoPath(item)} poster={posterPath(item)} muted={muted || needsSoundGesture}
+                    onWaiting={() => setWaiting(true)}
+                    onPlaying={event => { setWaiting(false); warmNext(event.currentTarget); }}
+                    onProgress={event => warmNext(event.currentTarget)}
+                    onTimeUpdate={event => warmNext(event.currentTarget)}
                     onEnded={event => {
                       if (!watching || event.currentTarget !== player.current) return;
                       if (index === reels.length - 1) {

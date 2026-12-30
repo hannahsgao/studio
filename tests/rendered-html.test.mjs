@@ -78,6 +78,25 @@ test("every reel has a distinct link, playable asset and cover", () => {
   }
 });
 
+test("reels use bounded fast-start encodes and preserve original links", () => {
+  for (const reel of reels) {
+    const file = readFileSync(new URL("../public" + videoPath(reel), import.meta.url));
+    const original = statSync(new URL("../public/reels/" + reel.file + ".mp4", import.meta.url));
+    assert.ok(file.length < original.size * .6, reel.id + " is smaller than its source");
+    assert.ok(file.length < 4_000_000, reel.id + " stays within the streaming size budget");
+    let offset = 0;
+    const atoms = [];
+    while (offset + 8 <= file.length) {
+      const size = file.readUInt32BE(offset);
+      if (size < 8 || offset + size > file.length) break;
+      atoms.push(file.toString("ascii", offset + 4, offset + 8));
+      offset += size;
+    }
+    assert.ok(atoms.includes("moov") && atoms.includes("mdat") &&
+      atoms.indexOf("moov") < atoms.indexOf("mdat"), reel.id + " metadata precedes video bytes");
+  }
+});
+
 test("a steady mouse wheel keeps advancing reels without a trackpad tail skipping any", () => {
   const turn = createReelWheel();
   const wheel = (deltaY, timeStamp, deltaMode = 0) => turn({ deltaY, timeStamp, deltaMode });
@@ -106,6 +125,7 @@ test("each built video serves a two-byte probe without fetching the entire body"
     assert.equal(response.headers.get("content-range"), "bytes 0-1/" + size);
     assert.equal(response.headers.get("accept-ranges"), "bytes");
     assert.equal(response.headers.get("content-length"), "2");
+    assert.match(response.headers.get("cache-control"), /immutable/);
     assert.deepEqual(new Uint8Array(await response.arrayBuffer()), new Uint8Array([0, 1]));
     assert.ok(cancelled);
   }

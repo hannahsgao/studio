@@ -32,5 +32,5 @@ export const reels: Reel[] = [
   { id: "dolomites", file: "cut-outdoors", name: "touching grass", caption: "wow nature is awesome guys" },
 ];
 
-export const videoPath = (reel: Reel) => `/reels/${reel.file}.mp4`;
+export const videoPath = (reel: Reel) => `/reels/${reel.file}-stream-v1.mp4`;
 export const posterPath = (reel: Reel) => `/reels/${reel.file}.${reel.webp ? "webp" : "jpg"}`;
